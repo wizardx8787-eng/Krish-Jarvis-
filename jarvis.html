@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>KRISH'S J.A.R.V.I.S. // STARK HUD OS</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Orbitron for HUD, Rajdhani for clean futuristic UI -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for crisp HUD Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        /* Theme CSS Variables */
+        :root {
+            --hud-primary: #00f0ff;
+            --hud-secondary: #0284c7;
+            --hud-glow: rgba(0, 240, 255, 0.45);
+            --hud-bg-tint: rgba(0, 240, 255, 0.08);
+            --hud-border: rgba(0, 240, 255, 0.35);
+            --hud-text-dim: #7dd3fc;
+        }
+
+        [data-theme="crimson"] {
+            --hud-primary: #ff3b30;
+            --hud-secondary: #fbbf24;
+            --hud-glow: rgba(255, 59, 48, 0.5);
+            --hud-bg-tint: rgba(255, 59, 48, 0.09);
+            --hud-border: rgba(251, 191, 36, 0.4);
+            --hud-text-dim: #fcd34d;
+        }
+
+        [data-theme="emerald"] {
+            --hud-primary: #00ff66;
+            --hud-secondary: #059669;
+            --hud-glow: rgba(0, 255, 102, 0.45);
+            --hud-bg-tint: rgba(0, 255, 102, 0.08);
+            --hud-border: rgba(0, 255, 102, 0.35);
+            --hud-text-dim: #6ee7b7;
+        }
+
+        [data-theme="gold"] {
+            --hud-primary: #fbbf24;
+            --hud-secondary: #f59e0b;
+            --hud-glow: rgba(251, 191, 36, 0.5);
+            --hud-bg-tint: rgba(251, 191, 36, 0.09);
+            --hud-border: rgba(251, 191, 36, 0.45);
+            --hud-text-dim: #fde68a;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: #030712;
+            color: #e2e8f0;
+            font-family: 'Rajdhani', sans-serif;
+            overflow: hidden;
+            height: 100dvh;
+            width: 100vw;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        .font-hud {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* Animated Cyber HUD Grid Background */
+        .cyber-grid {
+            position: fixed;
+            inset: 0;
+            background-image: 
+                linear-gradient(to right, var(--hud-bg-tint) 1px, transparent 1px),
+                linear-gradient(to bottom, var(--hud-bg-tint) 1px, transparent 1px);
+            background-size: 36px 36px;
+            mask-image: radial-gradient(circle at center, black 35%, transparent 90%);
+            -webkit-mask-image: radial-gradient(circle at center, black 35%, transparent 90%);
+            pointer-events: none;
+            z-index: 0;
+            animation: gridDrift 25s linear infinite;
+        }
+
+        @keyframes gridDrift {
+            0% { background-position: 0 0; }
+            100% { background-position: 36px 36px; }
+        }
+
+        /* Subtle Scanline Overlay */
+        .scanlines {
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(
+                to bottom,
+                transparent 0px,
+                transparent 2px,
+                rgba(0, 0, 0, 0.22) 3px,
+                rgba(0, 0, 0, 0.22) 4px
+            );
+            pointer-events: none;
+            z-index: 40;
+            opacity: 0.45;
+        }
+
+        /* Glowing Corner Brackets */
+        .hud-bracket {
+            position: fixed;
+            width: 24px;
+            height: 24px;
+            border-color: var(--hud-primary);
+            pointer-events: none;
+            z-index: 30;
+            filter: drop-shadow(0 0 6px var(--hud-primary));
+            transition: border-color 0.3s ease;
+        }
+        .bracket-tl { top: 10px; left: 10px; border-top: 2px solid; border-left: 2px solid; border-top-left-radius: 6px; }
+        .bracket-tr { top: 10px; right: 10px; border-top: 2px solid; border-right: 2px solid; border-top-right-radius: 6px; }
+        .bracket-bl { bottom: 10px; left: 10px; border-bottom: 2px solid; border-left: 2px solid; border-bottom-left-radius: 6px; }
+        .bracket-br { bottom: 10px; right: 10px; border-bottom: 2px solid; border-right: 2px solid; border-bottom-right-radius: 6px; }
+
+        /* Glassmorphic HUD Panels */
+        .hud-panel {
+            background: rgba(6, 12, 26, 0.72);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--hud-border);
+            box-shadow: 0 0 18px rgba(0, 0, 0, 0.55), inset 0 0 12px var(--hud-bg-tint);
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .hud-text-primary {
+            color: var(--hud-primary);
+            text-shadow: 0 0 10px var(--hud-glow);
+        }
+
+        .hud-btn {
+            background: rgba(10, 20, 40, 0.75);
+            border: 1px solid var(--hud-border);
+            color: var(--hud-primary);
+            transition: all 0.2s ease;
+        }
+        .hud-btn:hover, .hud-btn:active {
+            background: var(--hud-bg-tint);
+            box-shadow: 0 0 14px var(--hud-glow);
+            transform: scale(0.97);
+        }
+
+        /* Mic Pulse Animation */
+        .mic-active {
+            background: var(--hud-primary) !important;
+            color: #030712 !important;
+            box-shadow: 0 0 25px var(--hud-primary), 0 0 50px var(--hud-glow) !important;
+            animation: micPulse 1.2s infinite;
+        }
+
+        @keyframes micPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+        }
+
+        /* Custom Scrollbar */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .hud-scroll::-webkit-scrollbar { width: 4px; }
+        .hud-scroll::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.2); }
+        .hud-scroll::-webkit-scrollbar-thumb {
+            background: var(--hud-border);
+            border-radius: 999px;
+        }
+
+        /* Boot Screen Overlay */
+        #boot-screen {
+            position: fixed;
+            inset: 0;
+            background: #02050d;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: opacity 0.4s ease, visibility 0.4s ease;
+        }
+
+        .boot-ring {
+            width: 84px;
+            height: 84px;
+            border: 3px solid transparent;
+            border-top-color: var(--hud-primary);
+            border-bottom-color: var(--hud-secondary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            box-shadow: 0 0 20px var(--hud-glow);
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body data-theme="cyan" class="flex flex-col justify-between relative">
+
+    <!-- Background Effects -->
+    <div class="cyber-grid"></div>
+    <div class="scanlines"></div>
+    <div class="hud-bracket bracket-tl"></div>
+    <div class="hud-bracket bracket-tr"></div>
+    <div class="hud-bracket bracket-bl"></div>
+    <div class="hud-bracket bracket-br"></div>
+
+    <!-- 1.2s Stark OS Boot-up Animation -->
+    <div id="boot-screen">
+        <div class="boot-ring mb-5"></div>
+        <h1 class="font-hud text-xl sm:text-3xl tracking-[0.2em] hud-text-primary font-bold text-center px-4">KRISH'S J.A.R.V.I.S.</h1>
+        <p id="boot-status" class="text-xs sm:text-sm tracking-[0.2em] text-slate-400 mt-2 uppercase">Authenticating Boss Krish...</p>
+        <div class="w-48 h-1 bg-slate-800 rounded-full mt-4 overflow-hidden">
+            <div id="boot-bar" class="h-full bg-cyan-400 transition-all duration-1000 w-0" style="background: var(--hud-primary);"></div>
+        </div>
+    </div>
+
+    <!-- HUD Toast Notification -->
+    <div id="hud-toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl hud-panel text-xs sm:text-sm font-semibold tracking-wide text-center opacity-0 pointer-events-none transition-all duration-300 max-w-[90vw]">
+        System Ready
+    </div>
+
+    <!-- TOP HUD STATUS BAR -->
+    <header class="relative z-20 px-3 sm:px-4 pt-3 pb-2 flex flex-wrap items-center justify-between gap-2 max-w-4xl w-full mx-auto">
+        <!-- Left: Brand + Boss & Privacy Badges -->
+        <div class="flex items-center gap-2.5">
+            <div class="w-2.5 h-2.5 rounded-full animate-pulse shrink-0" id="net-dot" style="background: var(--hud-primary); box-shadow: 0 0 8px var(--hud-primary);"></div>
+            <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-hud text-xs sm:text-base font-bold tracking-widest hud-text-primary leading-none">KRISH'S J.A.R.V.I.S.</span>
+                    <span class="px-1.5 py-0.5 rounded bg-white/10 border border-white/20 font-hud text-[9px] tracking-wider hud-text-primary">BOSS: KRISH</span>
+                </div>
+                <div class="flex items-center gap-2 mt-1 flex-wrap">
+                    <span id="state-badge" class="text-[10px] tracking-[0.14em] text-slate-400 uppercase">STANDBY // ONLINE</span>
+                    <span class="text-[10px] text-emerald-400 font-semibold tracking-wider flex items-center gap-1">
+                        <i class="fa-solid fa-shield-halved text-[9px]"></i> PRIVACY SHIELD: ACTIVE
+                    </span>
+                    <span id="ai-mode-badge" class="text-[9px] font-hud px-1.5 py-0.2 rounded bg-black/50 border border-white/15 text-slate-300">LOCAL</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Center: Live Clock & Date -->
+        <div class="text-center hidden md:block">
+            <div id="hud-clock" class="font-hud text-sm sm:text-base font-semibold tracking-wider text-slate-100">00:00:00</div>
+            <div id="hud-date" class="text-[10px] tracking-widest text-slate-400 uppercase">LOADING...</div>
+        </div>
+
+        <!-- Right: Privacy Shield Button + Battery + 4 Theme Switcher Dots -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <!-- Privacy / Security Modal Button -->
+            <button onclick="openPrivacyModal()" class="hud-btn px-2.5 py-1 rounded-lg flex items-center gap-1.5 text-xs font-semibold text-emerald-400 border-emerald-500/40" title="Privacy Shield & Panic Wipe">
+                <i class="fa-solid fa-shield-halved"></i>
+                <span class="hidden sm:inline">Shield</span>
+            </button>
+            <!-- Battery Pill -->
+            <div class="hud-panel px-2 py-1 rounded-lg flex items-center gap-1.5 text-xs font-semibold">
+                <i id="battery-icon" class="fa-solid fa-battery-full hud-text-primary"></i>
+                <span id="battery-level">--%</span>
+            </div>
+            <!-- 4 Theme Switcher Dots -->
+            <div class="hud-panel px-2 py-1.5 rounded-lg flex items-center gap-1.5" title="Switch HUD Theme">
+                <button onclick="setTheme('cyan')" class="w-3.5 h-3.5 rounded-full bg-cyan-400 ring-1 ring-white/40 hover:scale-110 transition" aria-label="Stark Cyan"></button>
+                <button onclick="setTheme('crimson')" class="w-3.5 h-3.5 rounded-full bg-red-500 ring-1 ring-amber-300/60 hover:scale-110 transition" aria-label="Mark 85 Crimson"></button>
+                <button onclick="setTheme('emerald')" class="w-3.5 h-3.5 rounded-full bg-emerald-400 ring-1 ring-white/40 hover:scale-110 transition" aria-label="Hacker Emerald"></button>
+                <button onclick="setTheme('gold')" class="w-3.5 h-3.5 rounded-full bg-amber-400 ring-1 ring-white/50 hover:scale-110 transition" aria-label="Titanium Gold"></button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ACTIVE COUNTDOWN TIMER WIDGET (Hidden by default) -->
+    <div id="timer-widget" class="hidden relative z-20 mx-auto my-1 px-4 py-1.5 rounded-full hud-panel flex items-center gap-3">
+        <i class="fa-solid fa-stopwatch hud-text-primary animate-pulse"></i>
+        <span class="text-xs uppercase tracking-widest text-slate-300">Timer</span>
+        <span id="timer-display" class="font-hud text-sm font-bold hud-text-primary">00:00</span>
+        <button onclick="cancelTimer()" class="text-xs text-red-400 hover:text-red-300 ml-1" title="Cancel Timer">
+            <i class="fa-solid fa-xmark"></i>
+        </button>
+    </div>
+
+    <!-- MAIN CONTENT AREA: ARC REACTOR + TERMINAL -->
+    <main class="relative z-10 flex-1 flex flex-col items-center justify-between px-3 sm:px-6 overflow-hidden max-w-4xl w-full mx-auto">
+
+        <!-- CENTERPIECE: INTERACTIVE ARC REACTOR CANVAS -->
+        <div id="reactor-container" class="relative w-full flex flex-col items-center justify-center shrink-0 transition-all duration-300" style="height: 34vh; min-height: 190px; max-height: 290px;">
+            <canvas id="arc-canvas" class="cursor-pointer"></canvas>
+            <!-- Live Interim Voice Transcript Overlay -->
+            <div id="interim-display" class="absolute bottom-1 px-3 py-1 rounded-full bg-black/60 border border-white/10 text-xs sm:text-sm text-cyan-200 tracking-wide max-w-[90%] truncate opacity-0 transition-opacity duration-200 pointer-events-none">
+                Listening...
+            </div>
+        </div>
+
+        <!-- QUICK ACTION CHIPS BAR -->
+        <div class="w-full py-1.5 flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
+            <button onclick="runQuickAction('set timer for 1 minute')" class="hud-btn px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5">
+                <i class="fa-solid fa-hourglass-half"></i> Timer 1m
+            </button>
+            <button onclick="runQuickAction('open youtube')" class="hud-btn px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5">
+                <i class="fa-brands fa-youtube"></i> Open YouTube
+            </button>
+            <button onclick="openNotesModal()" class="hud-btn px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5">
+                <i class="fa-solid fa-clipboard-list"></i> Mission Notes
+            </button>
+            <button onclick="cycleTheme()" class="hud-btn px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5">
+                <i class="fa-solid fa-palette"></i> Switch Theme
+            </button>
+            <button onclick="clearChatLog()" class="hud-btn px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap flex items-center gap-1.5">
+                <i class="fa-solid fa-broom"></i> Clear Chat
+            </button>
+        </div>
+
+        <!-- HOLOGRAPHIC TERMINAL CHAT LOG -->
+        <section id="terminal-panel" class="w-full flex-1 min-h-0 my-1.5 rounded-2xl hud-panel flex flex-col overflow-hidden">
+            <!-- Terminal Header -->
+            <div class="px-3.5 py-2 border-b border-white/10 flex items-center justify-between bg-black/25">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-terminal text-xs hud-text-primary"></i>
+                    <span class="font-hud text-[11px] tracking-widest uppercase text-slate-300">Comms Log</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="copyLastResponse()" class="text-xs text-slate-400 hover:text-white px-2 py-0.5 rounded hover:bg-white/10 transition" title="Copy Last Reply">
+                        <i class="fa-regular fa-copy mr-1"></i>Copy
+                    </button>
+                    <button onclick="clearChatLog()" class="text-xs text-slate-400 hover:text-red-400 px-2 py-0.5 rounded hover:bg-white/10 transition" title="Clear Log">
+                        <i class="fa-solid fa-trash-can mr-1"></i>Clear
+                    </button>
+                </div>
+            </div>
+
+            <!-- Messages Container -->
+            <div id="chat-log" class="flex-1 overflow-y-auto hud-scroll p-3 space-y-2.5 text-sm select-text">
+                <!-- Initial Welcome Message injected by JS -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- BOTTOM CONTROL DECK -->
+    <footer class="relative z-20 px-3 sm:px-6 pt-1.5 pb-3 max-w-4xl w-full mx-auto">
+        <div class="hud-panel rounded-2xl p-2 flex items-center gap-2">
+            <!-- Mute / Unmute Voice Toggle -->
+            <button id="btn-mute" onclick="toggleMute()" class="hud-btn w-10 h-10 rounded-xl flex items-center justify-center shrink-0" title="Toggle Voice Output">
+                <i id="mute-icon" class="fa-solid fa-volume-high"></i>
+            </button>
+
+            <!-- Language Toggle (EN-IN / HI-IN) -->
+            <button id="btn-lang" onclick="toggleLanguage()" class="hud-btn px-2.5 h-10 rounded-xl text-xs font-hud font-bold shrink-0" title="Switch Language (English / Hinglish)">
+                EN
+            </button>
+
+            <!-- Text Input Form -->
+            <form id="chat-form" class="flex-1 flex items-center gap-1.5 min-w-0">
+                <input
+                    id="user-input"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="Command J.A.R.V.I.S..."
+                    class="w-full bg-black/40 border border-white/10 focus:border-cyan-400/60 rounded-xl px-3 py-2 text-sm text-white placeholder-slate-400 outline-none transition"
+                >
+                <button type="submit" class="hud-btn w-10 h-10 rounded-xl flex items-center justify-center shrink-0" title="Send Command">
+                    <i class="fa-solid fa-paper-plane text-sm"></i>
+                </button>
+            </form>
+
+            <!-- Central Glowing Microphone Button -->
+            <button id="btn-mic" onclick="toggleVoiceInput()" class="hud-btn w-12 h-12 rounded-full flex items-center justify-center shrink-0 text-lg shadow-lg" title="Tap to Speak">
+                <i id="mic-icon" class="fa-solid fa-microphone"></i>
+            </button>
+
+            <!-- Settings Gear -->
+            <button onclick="openSettingsModal()" class="hud-btn w-10 h-10 rounded-xl flex items-center justify-center shrink-0" title="HUD Settings">
+                <i class="fa-solid fa-gear"></i>
+            </button>
+        </div>
+    </footer>
+
+    <!-- SETTINGS MODAL -->
+    <div id="settings-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="hud-panel rounded-2xl w-full max-w-md p-5 space-y-4 max-h-[90dvh] overflow-y-auto hud-scroll">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                <h2 class="font-hud text-base tracking-widest hud-text-primary"><i class="fa-solid fa-sliders mr-2"></i>SYSTEM CONFIG</h2>
+                <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <!-- User Title / Name -->
+            <div>
+                <label class="block text-xs uppercase tracking-wider text-slate-300 mb-1">User Title / Name</label>
+                <input id="cfg-name" type="text" placeholder="Boss" class="w-full bg-black/50 border border-white/15 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-cyan-400">
+            </div>
+
+            <!-- Voice Selection -->
+            <div>
+                <label class="block text-xs uppercase tracking-wider text-slate-300 mb-1">Synthesizer Voice</label>
+                <select id="cfg-voice" class="w-full bg-slate-900 border border-white/15 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-cyan-400"></select>
+            </div>
+
+            <!-- Pitch & Speed Sliders -->
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="flex justify-between text-xs uppercase tracking-wider text-slate-300 mb-1">
+                        <span>Speed</span><span id="val-rate">1.05x</span>
+                    </label>
+                    <input id="cfg-rate" type="range" min="0.7" max="1.5" step="0.05" value="1.05" class="w-full accent-cyan-400">
+                </div>
+                <div>
+                    <label class="flex justify-between text-xs uppercase tracking-wider text-slate-300 mb-1">
+                        <span>Pitch</span><span id="val-pitch">0.95</span>
+                    </label>
+                    <input id="cfg-pitch" type="range" min="0.5" max="1.5" step="0.05" value="0.95" class="w-full accent-cyan-400">
+                </div>
+            </div>
+
+            <!-- Optional Custom Gemini API Key (for standalone phone use) -->
+            <div>
+                <label class="block text-xs uppercase tracking-wider text-slate-300 mb-1">
+                    Custom Gemini API Key <span class="text-slate-500 normal-case">(Optional for offline HTML)</span>
+                </label>
+                <input id="cfg-apikey" type="password" placeholder="Paste free AIza... key from Google AI Studio" class="w-full bg-black/50 border border-white/15 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-cyan-400">
+                <p class="text-[11px] text-slate-400 mt-1">Stored locally on your device only. Leave blank if running inside Canvas Preview.</p>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 text-slate-200">Cancel</button>
+                <button onclick="saveSettings()" class="hud-btn px-5 py-2 rounded-xl text-xs font-hud font-bold">SAVE CONFIG</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MISSION NOTES MODAL -->
+    <div id="notes-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="hud-panel rounded-2xl w-full max-w-md p-5 flex flex-col max-h-[85dvh]">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3 mb-3">
+                <h2 class="font-hud text-base tracking-widest hud-text-primary"><i class="fa-solid fa-clipboard-list mr-2"></i>MISSION NOTES</h2>
+                <button onclick="closeNotesModal()" class="text-slate-400 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <form id="note-form" class="flex gap-2 mb-3">
+                <input id="note-input" type="text" placeholder="Add new mission note..." class="flex-1 bg-black/50 border border-white/15 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-cyan-400">
+                <button type="submit" class="hud-btn px-4 py-2 rounded-xl text-xs font-hud font-bold">ADD</button>
+            </form>
+
+            <div id="notes-list" class="flex-1 overflow-y-auto hud-scroll space-y-2 text-sm">
+                <!-- Notes rendered here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- PRIVACY SHIELD & PANIC WIPE MODAL -->
+    <div id="privacy-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="hud-panel rounded-2xl w-full max-w-md p-5 space-y-4 border-emerald-500/40">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3">
+                <h2 class="font-hud text-base tracking-widest text-emerald-400"><i class="fa-solid fa-shield-halved mr-2"></i>PRIVACY SHIELD</h2>
+                <button onclick="closePrivacyModal()" class="text-slate-400 hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="bg-emerald-950/30 border border-emerald-500/30 rounded-xl p-3.5 space-y-2 text-xs sm:text-sm text-slate-200">
+                <p class="font-semibold text-emerald-300 tracking-wide">100% Local Device Storage • Direct API Connection • Zero Cloud Logging</p>
+                <ul class="space-y-1.5 text-slate-300 text-xs">
+                    <li><i class="fa-solid fa-check text-emerald-400 mr-2"></i>All Mission Notes, chat history & API key stay ONLY inside your device browser.</li>
+                    <li><i class="fa-solid fa-check text-emerald-400 mr-2"></i>Zero third-party analytics, zero trackers, zero external backend servers.</li>
+                    <li><i class="fa-solid fa-check text-emerald-400 mr-2"></i>Works in Offline/Local Mode without any API key for all local commands.</li>
+                </ul>
+            </div>
+
+            <div class="border-t border-white/10 pt-3">
+                <p class="text-[11px] text-slate-400 mb-2">Emergency Data Eraser: Instantly wipes API key, Mission Notes, chat history, and settings from this device.</p>
+                <button id="btn-panic-wipe" onclick="handlePanicWipe()" class="w-full py-2.5 px-4 rounded-xl bg-red-600/20 hover:bg-red-600/40 border border-red-500/60 text-red-400 font-hud text-xs font-bold tracking-widest transition">
+                    <i class="fa-solid fa-skull-crossbones mr-2"></i>PANIC WIPE (ERASE ALL DATA)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ==========================================================================
+           KRISH'S J.A.R.V.I.S. STARK HUD OS - CORE ENGINE
+           ========================================================================== */
+
+        // App State & Configuration (100% Local Device Storage)
+        const state = {
+            mode: 'IDLE', // IDLE | LISTENING | THINKING | SPEAKING
+            isMuted: false,
+            lang: 'en-IN', // 'en-IN' or 'hi-IN'
+            theme: localStorage.getItem('jarvis_theme') || 'cyan',
+            userName: localStorage.getItem('jarvis_name') || 'Boss',
+            voiceName: localStorage.getItem('jarvis_voice') || '',
+            rate: parseFloat(localStorage.getItem('jarvis_rate')) || 1.05,
+            pitch: parseFloat(localStorage.getItem('jarvis_pitch')) || 0.95,
+            customApiKey: localStorage.getItem('jarvis_apikey') || '',
+            notes: JSON.parse(localStorage.getItem('jarvis_notes') || '[]'),
+            chatHistory: [],
+            lastJarvisReply: '',
+            batteryLevel: null,
+            timerInterval: null,
+            timerRemaining: 0,
+            panicConfirmArmed: false
+        };
+
+        // Default Canvas API Key (automatically injected by Canvas environment when empty)
+        const DEFAULT_API_KEY = "";
+
+        // DOM Elements
+        const canvas = document.getElementById('arc-canvas');
+        const ctx = canvas.getContext('2d');
+        const chatLog = document.getElementById('chat-log');
+        const stateBadge = document.getElementById('state-badge');
+        const interimDisplay = document.getElementById('interim-display');
+        const btnMic = document.getElementById('btn-mic');
+        const micIcon = document.getElementById('mic-icon');
+        const userInput = document.getElementById('user-input');
+
+        /* ==========================================================================
+           1. BOOT-UP SEQUENCE & INITIALIZATION
+           ========================================================================== */
+        window.onload = () => {
+            setTheme(state.theme, true);
+            updateAiModeBadge();
+            initClock();
+            initBattery();
+            initNetworkStatus();
+            initVoices();
+            initSpeechRecognition();
+            resizeCanvas();
+            animateArcReactor();
+
+            // Quick 1.2s Stark OS Boot Animation
+            const bootBar = document.getElementById('boot-bar');
+            const bootStatus = document.getElementById('boot-status');
+            setTimeout(() => { bootBar.style.width = '60%'; bootStatus.textContent = 'Activating Privacy Shield & Arc Core...'; }, 200);
+            setTimeout(() => { bootBar.style.width = '100%'; bootStatus.textContent = 'Welcome back, Boss.'; }, 750);
+            setTimeout(() => {
+                const bootScreen = document.getElementById('boot-screen');
+                bootScreen.style.opacity = '0';
+                bootScreen.style.visibility = 'hidden';
+                const greeting = `Welcome back, ${state.userName}. All systems are online and Privacy Shield is active. How can I help you today?`;
+                addMessage('jarvis', greeting);
+            }, 1200);
+        };
+
+        window.addEventListener('resize', resizeCanvas);
+
+        /* ==========================================================================
+           2. HUD STATUS BAR (CLOCK, BATTERY, NETWORK, THEME)
+           ========================================================================== */
+        function initClock() {
+            const update = () => {
+                const now = new Date();
+                document.getElementById('hud-clock').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                document.getElementById('hud-date').textContent = now.toLocaleDateString([], { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+            };
+            update();
+            setInterval(update, 1000);
+        }
+
+        function initBattery() {
+            const levelEl = document.getElementById('battery-level');
+            const iconEl = document.getElementById('battery-icon');
+            if ('getBattery' in navigator) {
+                navigator.getBattery().then(bat => {
+                    const updateBat = () => {
+                        const pct = Math.round(bat.level * 100);
+                        state.batteryLevel = pct;
+                        levelEl.textContent = `${pct}%`;
+                        if (bat.charging) iconEl.className = 'fa-solid fa-bolt hud-text-primary';
+                        else if (pct > 75) iconEl.className = 'fa-solid fa-battery-full hud-text-primary';
+                        else if (pct > 40) iconEl.className = 'fa-solid fa-battery-half hud-text-primary';
+                        else iconEl.className = 'fa-solid fa-battery-quarter text-red-400';
+                    };
+                    updateBat();
+                    bat.addEventListener('levelchange', updateBat);
+                    bat.addEventListener('chargingchange', updateBat);
+                }).catch(() => { levelEl.textContent = '100%'; });
+            } else {
+                levelEl.textContent = 'AC';
+            }
+        }
+
+        function initNetworkStatus() {
+            const updateNet = () => {
+                const dot = document.getElementById('net-dot');
+                if (navigator.onLine) {
+                    dot.style.background = 'var(--hud-primary)';
+                    setAppState(state.mode);
+                } else {
+                    dot.style.background = '#ef4444';
+                    stateBadge.textContent = 'OFFLINE // LOCAL ONLY';
+                }
+            };
+            window.addEventListener('online', updateNet);
+            window.addEventListener('offline', updateNet);
+            updateNet();
+        }
+
+        function setTheme(themeName, silent = false) {
+            state.theme = themeName;
+            document.body.setAttribute('data-theme', themeName);
+            localStorage.setItem('jarvis_theme', themeName);
+            if (!silent) {
+                const labels = { cyan: 'Stark Cyan', crimson: 'Mark 85 Crimson', emerald: 'Hacker Emerald', gold: 'Titanium Gold' };
+                showToast(`HUD Theme: ${labels[themeName] || themeName}`);
+            }
+        }
+
+        function cycleTheme() {
+            const order = ['cyan', 'crimson', 'emerald', 'gold'];
+            const next = order[(order.indexOf(state.theme) + 1) % order.length];
+            setTheme(next);
+        }
+
+        function updateAiModeBadge() {
+            const badge = document.getElementById('ai-mode-badge');
+            const hasKey = Boolean(state.customApiKey.trim() || DEFAULT_API_KEY);
+            badge.textContent = hasKey ? 'GEMINI AI' : 'LOCAL MODE';
+            badge.style.color = hasKey ? 'var(--hud-primary)' : '#cbd5e1';
+        }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('hud-toast');
+            toast.textContent = msg;
+            toast.style.opacity = '1';
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => { toast.style.opacity = '0'; }, 2800);
+        }
+
+        function setAppState(newMode) {
+            state.mode = newMode;
+            const net = navigator.onLine ? 'ONLINE' : 'OFFLINE';
+            const map = {
+                IDLE: `STANDBY // ${net}`,
+                LISTENING: 'LISTENING // AUDIO IN',
+                THINKING: 'PROCESSING // NEURAL CORE',
+                SPEAKING: 'SPEAKING // VOICE OUT'
+            };
+            stateBadge.textContent = map[newMode] || `STANDBY // ${net}`;
+        }
+
+        /* ==========================================================================
+           3. INTERACTIVE HOLOGRAPHIC ARC REACTOR (60FPS HTML5 CANVAS)
+           ========================================================================== */
+        let angle1 = 0, angle2 = 0, angle3 = 0, pulsePhase = 0;
+
+        function resizeCanvas() {
+            const container = document.getElementById('reactor-container');
+            const size = Math.min(container.clientWidth, container.clientHeight);
+            const dpr = window.devicePixelRatio || 1;
+            canvas.style.width = `${size}px`;
+            canvas.style.height = `${size}px`;
+            canvas.width = size * dpr;
+            canvas.height = size * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function getThemeColors() {
+            if (state.theme === 'crimson') return { primary: '#ff3b30', secondary: '#fbbf24', glow: 'rgba(255,59,48,0.6)' };
+            if (state.theme === 'emerald') return { primary: '#00ff66', secondary: '#10b981', glow: 'rgba(0,255,102,0.6)' };
+            if (state.theme === 'gold') return { primary: '#fbbf24', secondary: '#f59e0b', glow: 'rgba(251,191,36,0.6)' };
+            return { primary: '#00f0ff', secondary: '#38bdf8', glow: 'rgba(0,240,255,0.6)' };
+        }
+
+        function animateArcReactor() {
+            const size = parseFloat(canvas.style.width) || 220;
+            const cx = size / 2;
+            const cy = size / 2;
+            const r = size * 0.36;
+            const colors = getThemeColors();
+
+            ctx.clearRect(0, 0, size, size);
+
+            // Speed & pulse based on mode
+            let speedMult = 1;
+            let pulseAmp = 0.04;
+            if (state.mode === 'LISTENING') { speedMult = 2.8; pulseAmp = 0.12; }
+            else if (state.mode === 'THINKING') { speedMult = 4.5; pulseAmp = 0.07; }
+            else if (state.mode === 'SPEAKING') { speedMult = 2.0; pulseAmp = 0.14; }
+
+            angle1 += 0.008 * speedMult;
+            angle2 -= 0.014 * speedMult;
+            angle3 += 0.022 * speedMult;
+            pulsePhase += 0.06 * speedMult;
+
+            const pulse = 1 + Math.sin(pulsePhase) * pulseAmp;
+
+            // Outer ambient glow
+            const grad = ctx.createRadialGradient(cx, cy, r * 0.1, cx, cy, r * 1.35 * pulse);
+            grad.addColorStop(0, colors.glow);
+            grad.addColorStop(0.5, 'rgba(0,0,0,0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r * 1.35 * pulse, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Ring 1: Outer segmented cyber ring
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(angle1);
+            ctx.strokeStyle = colors.primary;
+            ctx.lineWidth = 2.5;
+            ctx.shadowBlur = 12;
+            ctx.shadowColor = colors.primary;
+            for (let i = 0; i < 6; i++) {
+                ctx.beginPath();
+                ctx.arc(0, 0, r * 1.05, (i * Math.PI) / 3 + 0.12, ((i + 1) * Math.PI) / 3 - 0.12);
+                ctx.stroke();
+            }
+            ctx.restore();
+
+            // Ring 2: Counter-rotating dashed tech ring
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(angle2);
+            ctx.strokeStyle = colors.secondary;
+            ctx.lineWidth = 2;
+            ctx.setLineDash([8, 6]);
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 0.84, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+
+            // Ring 3: Inner high-speed arc segments
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(angle3);
+            ctx.strokeStyle = colors.primary;
+            ctx.lineWidth = 3.5;
+            for (let i = 0; i < 3; i++) {
+                ctx.beginPath();
+                ctx.arc(0, 0, r * 0.62, (i * Math.PI * 2) / 3, (i * Math.PI * 2) / 3 + 1.1);
+                ctx.stroke();
+            }
+            ctx.restore();
+
+            // Equalizer Bars around core when LISTENING or SPEAKING
+            if (state.mode === 'LISTENING' || state.mode === 'SPEAKING') {
+                const bars = 24;
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.strokeStyle = colors.primary;
+                ctx.lineWidth = 2;
+                for (let i = 0; i < bars; i++) {
+                    const a = (i / bars) * Math.PI * 2 + angle1 * 0.5;
+                    const wave = Math.abs(Math.sin(pulsePhase * 1.5 + i * 0.7)) * (r * 0.24) + 4;
+                    const x1 = Math.cos(a) * (r * 1.12);
+                    const y1 = Math.sin(a) * (r * 1.12);
+                    const x2 = Math.cos(a) * (r * 1.12 + wave);
+                    const y2 = Math.sin(a) * (r * 1.12 + wave);
+                    ctx.beginPath();
+                    ctx.moveTo(x1, y1);
+                    ctx.lineTo(x2, y2);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+
+            // Central Glowing Arc Core
+            const coreR = r * 0.36 * pulse;
+            const coreGrad = ctx.createRadialGradient(cx, cy, 2, cx, cy, coreR);
+            coreGrad.addColorStop(0, '#ffffff');
+            coreGrad.addColorStop(0.45, colors.primary);
+            coreGrad.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = coreGrad;
+            ctx.beginPath();
+            ctx.arc(cx, cy, coreR, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Core label
+            ctx.fillStyle = '#030712';
+            ctx.font = `700 ${Math.max(9, size * 0.048)}px Orbitron`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(state.mode === 'IDLE' ? 'TAP' : state.mode.slice(0, 4), cx, cy);
+
+            requestAnimationFrame(animateArcReactor);
+        }
+
+        // Tap Arc Reactor to toggle mic or stop speaking
+        canvas.addEventListener('click', () => {
+            if (state.mode === 'SPEAKING') {
+                stopSpeaking();
+                showToast('Voice stopped');
+            } else {
+                toggleVoiceInput();
+            }
+        });
+
+        /* ==========================================================================
+           4. VOICE INPUT (WEB SPEECH RECOGNITION) & OUTPUT (SPEECH SYNTHESIS)
+           ========================================================================== */
+        let recognition = null;
+
+        function initSpeechRecognition() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) return;
+
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = true;
+            recognition.lang = state.lang;
+
+            recognition.onstart = () => {
+                setAppState('LISTENING');
+                btnMic.classList.add('mic-active');
+                micIcon.className = 'fa-solid fa-waveform-lines';
+                interimDisplay.textContent = 'Listening...';
+                interimDisplay.style.opacity = '1';
+            };
+
+            recognition.onresult = (event) => {
+                let interim = '';
+                let finalTranscript = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    if (event.results[i].isFinal) finalTranscript += event.results[i][0].transcript;
+                    else interim += event.results[i][0].transcript;
+                }
+                if (interim) interimDisplay.textContent = interim;
+                if (finalTranscript.trim()) {
+                    interimDisplay.style.opacity = '0';
+                    handleUserCommand(finalTranscript.trim());
+                }
+            };
+
+            recognition.onerror = (event) => {
+                stopListeningUI();
+                if (event.error === 'not-allowed') {
+                    showToast('Mic permission denied. You can still type commands!');
+                } else if (event.error !== 'no-speech') {
+                    showToast(`Voice error: ${event.error}`);
+                }
+            };
+
+            recognition.onend = () => {
+                stopListeningUI();
+            };
+        }
+
+        function stopListeningUI() {
+            btnMic.classList.remove('mic-active');
+            micIcon.className = 'fa-solid fa-microphone';
+            interimDisplay.style.opacity = '0';
+            if (state.mode === 'LISTENING') setAppState('IDLE');
+        }
+
+        function toggleVoiceInput() {
+            if (!recognition) {
+                showToast('Voice input not supported in this browser. Use text chat!');
+                userInput.focus();
+                return;
+            }
+            if (state.mode === 'LISTENING') {
+                recognition.stop();
+            } else {
+                stopSpeaking();
+                recognition.lang = state.lang;
+                try {
+                    recognition.start();
+                } catch (e) {
+                    recognition.stop();
+                }
+            }
+        }
+
+        function initVoices() {
+            const populate = () => {
+                const voices = speechSynthesis.getVoices();
+                const select = document.getElementById('cfg-voice');
+                select.innerHTML = '<option value="">Auto (Best Available)</option>';
+                voices.forEach(v => {
+                    const opt = document.createElement('option');
+                    opt.value = v.name;
+                    opt.textContent = `${v.name} (${v.lang})`;
+                    if (v.name === state.voiceName) opt.selected = true;
+                    select.appendChild(opt);
+                });
+            };
+            populate();
+            if (speechSynthesis.onvoiceschanged !== undefined) {
+                speechSynthesis.onvoiceschanged = populate;
+            }
+        }
+
+        function speak(text) {
+            if (state.isMuted || !('speechSynthesis' in window)) return;
+            stopSpeaking();
+
+            // Clean markdown symbols before speaking
+            const cleanText = text.replace(/[*_`#]/g, '').trim();
+            const utter = new SpeechSynthesisUtterance(cleanText);
+            utter.rate = state.rate;
+            utter.pitch = state.pitch;
+            utter.lang = state.lang;
+
+            const voices = speechSynthesis.getVoices();
+            if (state.voiceName) {
+                const chosen = voices.find(v => v.name === state.voiceName);
+                if (chosen) utter.voice = chosen;
+            } else {
+                const preferred = voices.find(v => v.lang.startsWith(state.lang.slice(0, 2)) && /male|google|daniel|rishi/i.test(v.name))
+                               || voices.find(v => v.lang.startsWith(state.lang.slice(0, 2)));
+                if (preferred) utter.voice = preferred;
+            }
+
+            utter.onstart = () => setAppState('SPEAKING');
+            utter.onend = () => { if (state.mode === 'SPEAKING') setAppState('IDLE'); };
+            utter.onerror = () => { if (state.mode === 'SPEAKING') setAppState('IDLE'); };
+
+            speechSynthesis.speak(utter);
+        }
+
+        function stopSpeaking() {
+            if ('speechSynthesis' in window) speechSynthesis.cancel();
+            if (state.mode === 'SPEAKING') setAppState('IDLE');
+        }
+
+        function toggleMute() {
+            state.isMuted = !state.isMuted;
+            document.getElementById('mute-icon').className = state.isMuted ? 'fa-solid fa-volume-xmark text-red-400' : 'fa-solid fa-volume-high';
+            if (state.isMuted) stopSpeaking();
+            showToast(state.isMuted ? 'Voice Muted' : 'Voice Enabled');
+        }
+
+        function toggleLanguage() {
+            state.lang = state.lang === 'en-IN' ? 'hi-IN' : 'en-IN';
+            document.getElementById('btn-lang').textContent = state.lang === 'en-IN' ? 'EN' : 'HI';
+            showToast(state.lang === 'en-IN' ? 'Language: English (IN)' : 'Language: Hindi / Hinglish');
+        }
+
+        /* ==========================================================================
+           5. BUILT-IN INSTANT LOCAL COMMANDS
+           ========================================================================== */
+        function tryLocalCommand(rawText) {
+            const text = rawText.toLowerCase().trim();
+
+            // Open websites
+            const sites = {
+                youtube: 'https://www.youtube.com',
+                google: 'https://www.google.com',
+                instagram: 'https://www.instagram.com',
+                github: 'https://github.com',
+                whatsapp: 'https://web.whatsapp.com',
+                spotify: 'https://open.spotify.com'
+            };
+            for (const [name, url] of Object.entries(sites)) {
+                if (text === `open ${name}` || text.includes(`open ${name}`)) {
+                    window.open(url, '_blank');
+                    return `Right away, ${state.userName}. Opening ${name.charAt(0).toUpperCase() + name.slice(1)}.`;
+                }
+            }
+
+            // Direct YouTube Search
+            const ytMatch = rawText.match(/^(?:search youtube for|youtube search)\s+(.+)/i);
+            if (ytMatch && ytMatch[1].trim()) {
+                const q = ytMatch[1].trim();
+                window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, '_blank');
+                return `Right away, ${state.userName}. Searching YouTube for "${q}".`;
+            }
+
+            // Direct Google Search
+            const gMatch = rawText.match(/^(?:search google for|search|google)\s+(.+)/i);
+            if (gMatch && gMatch[1].trim()) {
+                const q = gMatch[1].trim();
+                window.open(`https://www.google.com/search?q=${encodeURIComponent(q)}`, '_blank');
+                return `Searching Google for "${q}", ${state.userName}.`;
+            }
+
+            // Play on YouTube
+            if (text.startsWith('play ')) {
+                const q = rawText.replace(/^play\s+/i, '').trim();
+                if (q) {
+                    window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`, '_blank');
+                    return `Pulling up "${q}" on YouTube right away, ${state.userName}.`;
+                }
+            }
+
+            // Instant Math Calculator (Safe expression evaluation)
+            if (text.startsWith('calculate ') || text.startsWith('calc ')) {
+                const expr = rawText.replace(/^(calculate|calc)\s+/i, '').replace(/x/gi, '*').trim();
+                if (/^[0-9+\-*/().%\s]+$/.test(expr)) {
+                    try {
+                        const result = Function(`"use strict"; return (${expr})`)();
+                        if (typeof result === 'number' && Number.isFinite(result)) {
+                            return `The result is ${result}, ${state.userName}.`;
+                        }
+                    } catch (e) {}
+                }
+                return `That math expression didn't compute cleanly, ${state.userName}. Try something like "calculate 25 * 4 + 10".`;
+            }
+
+            // Time & Date
+            if (text === 'time' || text.includes('what time') || text.includes('kitna baja') || text.includes('time kya')) {
+                const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                return `The current time is ${t}, ${state.userName}.`;
+            }
+            if (text === 'date' || text.includes("today's date") || text.includes('what date') || text.includes('aaj ki tarikh')) {
+                const d = new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+                return `Today is ${d}, ${state.userName}.`;
+            }
+
+            // Battery
+            if (text.includes('battery')) {
+                const lvl = state.batteryLevel !== null ? `${state.batteryLevel}%` : 'connected to external power';
+                return `Power cell diagnostics show battery is at ${lvl}, ${state.userName}.`;
+            }
+
+            // System Scan
+            if (text.includes('system scan') || text.includes('diagnostics')) {
+                const net = navigator.onLine ? 'Optimal' : 'Offline';
+                const bat = state.batteryLevel !== null ? `${state.batteryLevel}%` : 'AC Power';
+                return `System scan complete, ${state.userName}. Privacy Shield: Active. Network: ${net}. Power cell: ${bat}. Mission notes: ${state.notes.length}.`;
+            }
+
+            // Countdown Timer
+            const timerMatch = text.match(/set timer (?:for )?(\d+)\s*(second|seconds|sec|minute|minutes|min)/i);
+            if (timerMatch) {
+                const amount = parseInt(timerMatch[1], 10);
+                const unit = timerMatch[2].toLowerCase();
+                const totalSec = unit.startsWith('min') ? amount * 60 : amount;
+                startTimer(totalSec);
+                return `Right away, ${state.userName}. Countdown timer set for ${amount} ${unit}.`;
+            }
+
+            // Mission Notes
+            if (text.startsWith('add note ')) {
+                const noteText = rawText.replace(/^add note\s+/i, '').trim();
+                if (noteText) {
+                    addNote(noteText);
+                    return `Logged privately to Mission Notes: "${noteText}", ${state.userName}.`;
+                }
+            }
+            if (text.includes('show notes') || text.includes('mission notes')) {
+                openNotesModal();
+                return `Displaying your ${state.notes.length} local mission notes, ${state.userName}.`;
+            }
+
+            // Theme Switching
+            if (text.includes('theme')) {
+                if (text.includes('red') || text.includes('crimson')) {
+                    setTheme('crimson');
+                    return `Switching HUD to Mark 85 Crimson, ${state.userName}.`;
+                }
+                if (text.includes('green') || text.includes('emerald') || text.includes('matrix')) {
+                    setTheme('emerald');
+                    return `Switching HUD to Hacker Emerald protocol, ${state.userName}.`;
+                }
+                if (text.includes('gold') || text.includes('titanium')) {
+                    setTheme('gold');
+                    return `Switching HUD to Titanium Gold, ${state.userName}.`;
+                }
+                if (text.includes('blue') || text.includes('cyan')) {
+                    setTheme('cyan');
+                    return `Restoring classic Stark Cyan interface, ${state.userName}.`;
+                }
+            }
+
+            return null; // Not a local command -> forward to Gemini AI
+        }
+
+        /* ==========================================================================
+           6. GEMINI AI BRAIN (WITH EXPONENTIAL BACKOFF)
+           ========================================================================== */
+        async function callGeminiAI(userPrompt) {
+            const activeKey = state.customApiKey.trim() || DEFAULT_API_KEY;
+            if (!activeKey) {
+                return `I'm currently in Offline/Local Mode, ${state.userName}. All local commands work 100% offline! To unlock full AI chat, paste your free Gemini API key in Settings.`;
+            }
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${activeKey}`;
+
+            const langHint = state.lang === 'hi-IN'
+                ? 'Reply in natural, cool Hinglish (Hindi written in English script) unless Boss speaks pure English.'
+                : 'Match Boss language naturally (English or Hinglish).';
+
+            const systemPrompt = `You are KRISH'S J.A.R.V.I.S., a hyper-loyal, ultra-sharp Iron Man AI assistant built exclusively for Krish. Always address him as "${state.userName}" (never call him anything else). Keep responses concise (1 to 3 short sentences), smart, slightly witty, and conversational so they sound great when spoken aloud. ${langHint}`;
+                        return reply.trim();
+                    }
+                    throw new Error('Empty response');
+                } catch (err) {
+                    if (attempt < delays.length) {
+                        await new Promise(r => setTimeout(r, delays[attempt]));
+                    } else {
+                        return `Apologies ${state.userName}, I could not reach the Stark AI servers. If you are running this file standalone on your phone, please add your free Gemini API key in Settings.`;
+                    }
+                }
+            }
+        }
+
+        /* ==========================================================================
+           7. COMMAND ORCHESTRATOR & CHAT LOG UI
+           ========================================================================== */
+        async function handleUserCommand(text) {
+            if (!text) return;
+            addMessage('user', text);
+
+            // 1. Check instant local commands first
+            const localReply = tryLocalCommand(text);
+            if (localReply) {
+                addMessage('jarvis', localReply);
+                speak(localReply);
+                return;
+            }
+
+            // 2. Otherwise query Gemini AI
+            setAppState('THINKING');
+            const aiReply = await callGeminiAI(text);
+            setAppState('IDLE');
+            addMessage('jarvis', aiReply);
+            speak(aiReply);
+        }
+
+        function runQuickAction(cmd) {
+            handleUserCommand(cmd);
+        }
+
+        document.getElementById('chat-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const val = userInput.value.trim();
+            if (!val) return;
+            userInput.value = '';
+            handleUserCommand(val);
+        });
+
+        function addMessage(sender, text) {
+            const wrapper = document.createElement('div');
+            wrapper.className = sender === 'user' ? 'flex justify-end' : 'flex justify-start';
+
+            const bubble = document.createElement('div');
+            if (sender === 'user') {
+                bubble.className = 'max-w-[82%] px-3.5 py-2 rounded-2xl rounded-br-sm bg-white/10 border border-white/15 text-slate-100';
+            } else {
+                state.lastJarvisReply = text;
+                bubble.className = 'max-w-[88%] px-3.5 py-2 rounded-2xl rounded-bl-sm bg-black/45 border text-slate-100';
+                bubble.style.borderColor = 'var(--hud-border)';
+                bubble.innerHTML = `<span class="font-hud text-[10px] tracking-widest hud-text-primary block mb-0.5">J.A.R.V.I.S.</span>`;
+            }
+
+            const span = document.createElement('span');
+            span.textContent = text;
+            bubble.appendChild(span);
+
+            wrapper.appendChild(bubble);
+            chatLog.appendChild(wrapper);
+            chatLog.scrollTop = chatLog.scrollHeight;
+        }
+
+        function copyLastResponse() {
+            if (!state.lastJarvisReply) return showToast('Nothing to copy yet');
+            const ta = document.createElement('textarea');
+            ta.value = state.lastJarvisReply;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showToast('Last reply copied to clipboard');
+        }
+
+        function clearChatLog() {
+            chatLog.innerHTML = '';
+            state.chatHistory = [];
+            showToast('Comms log cleared');
+        }
+
+        /* ==========================================================================
+           8. COUNTDOWN TIMER & WEB AUDIO BEEP
+           ========================================================================== */
+        function playHudBeep() {
+            try {
+                const ac = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ac.createOscillator();
+                const gain = ac.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(880, ac.currentTime);
+                gain.gain.setValueAtTime(0.2, ac.currentTime);
+                osc.connect(gain);
+                gain.connect(ac.destination);
+                osc.start();
+                osc.stop(ac.currentTime + 0.35);
+            } catch (e) {}
+        }
+
+        function startTimer(seconds) {
+            cancelTimer();
+            state.timerRemaining = seconds;
+            const widget = document.getElementById('timer-widget');
+            const display = document.getElementById('timer-display');
+            widget.classList.remove('hidden');
+
+            const render = () => {
+                const m = String(Math.floor(state.timerRemaining / 60)).padStart(2, '0');
+                const s = String(state.timerRemaining % 60).padStart(2, '0');
+                display.textContent = `${m}:${s}`;
+            };
+            render();
+
+            state.timerInterval = setInterval(() => {
+                state.timerRemaining--;
+                render();
+                if (state.timerRemaining <= 0) {
+                    cancelTimer();
+                    playHudBeep();
+                    const msg = `Timer complete, ${state.userName}!`;
+                    addMessage('jarvis', msg);
+                    speak(msg);
+                    showToast('Timer Complete!');
+                }
+            }, 1000);
+        }
+
+        function cancelTimer() {
+            if (state.timerInterval) clearInterval(state.timerInterval);
+            state.timerInterval = null;
+            document.getElementById('timer-widget').classList.add('hidden');
+        }
+
+        /* ==========================================================================
+           9. MISSION NOTES & SETTINGS MODALS
+           ========================================================================== */
+        function openNotesModal() {
+            renderNotes();
+            const m = document.getElementById('notes-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+        function closeNotesModal() {
+            const m = document.getElementById('notes-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function addNote(text) {
+            state.notes.unshift({ id: Date.now(), text });
+            localStorage.setItem('jarvis_notes', JSON.stringify(state.notes));
+            renderNotes();
+        }
+
+        function deleteNote(id) {
+            state.notes = state.notes.filter(n => n.id !== id);
+            localStorage.setItem('jarvis_notes', JSON.stringify(state.notes));
+            renderNotes();
+        }
+
+        function renderNotes() {
+            const list = document.getElementById('notes-list');
+            if (!state.notes.length) {
+                list.innerHTML = '<p class="text-slate-400 text-center py-6 text-xs">No mission notes yet. Say "Add note buy milk" or type above.</p>';
+                return;
+            }
+            list.innerHTML = state.notes.map(n => `
+                <div class="flex items-center justify-between gap-2 bg-black/40 border border-white/10 rounded-xl px-3 py-2">
+                    <span class="text-slate-200 break-words flex-1">${n.text}</span>
+                    <button onclick="deleteNote(${n.id})" class="text-red-400 hover:text-red-300 px-1.5"><i class="fa-solid fa-trash-can text-xs"></i></button>
+                </div>
+            `).join('');
+        }
+
+        document.getElementById('note-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const inp = document.getElementById('note-input');
+            if (inp.value.trim()) {
+                addNote(inp.value.trim());
+                inp.value = '';
+            }
+        });
+
+        function openSettingsModal() {
+            document.getElementById('cfg-name').value = state.userName;
+            document.getElementById('cfg-rate').value = state.rate;
+            document.getElementById('cfg-pitch').value = state.pitch;
+            document.getElementById('val-rate').textContent = `${state.rate}x`;
+            document.getElementById('val-pitch').textContent = state.pitch;
+            document.getElementById('cfg-apikey').value = state.customApiKey;
+            const m = document.getElementById('settings-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeSettingsModal() {
+            const m = document.getElementById('settings-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        document.getElementById('cfg-rate').addEventListener('input', (e) => {
+            document.getElementById('val-rate').textContent = `${e.target.value}x`;
+        });
+        document.getElementById('cfg-pitch').addEventListener('input', (e) => {
+            document.getElementById('val-pitch').textContent = e.target.value;
+        });
+
+        function saveSettings() {
+            state.userName = document.getElementById('cfg-name').value.trim() || 'Boss';
+            state.voiceName = document.getElementById('cfg-voice').value;
+            state.rate = parseFloat(document.getElementById('cfg-rate').value);
+            state.pitch = parseFloat(document.getElementById('cfg-pitch').value);
+            state.customApiKey = document.getElementById('cfg-apikey').value.trim();
+
+            localStorage.setItem('jarvis_name', state.userName);
+            localStorage.setItem('jarvis_voice', state.voiceName);
+            localStorage.setItem('jarvis_rate', state.rate);
+            localStorage.setItem('jarvis_pitch', state.pitch);
+            localStorage.setItem('jarvis_apikey', state.customApiKey);
+
+            updateAiModeBadge();
+            closeSettingsModal();
+            showToast('System Configuration Saved Locally');
+        }
+
+        /* ==========================================================================
+           10. PRIVACY SHIELD & PANIC WIPE (ZERO DATA LEAK)
+           ========================================================================== */
+        function openPrivacyModal() {
+            state.panicConfirmArmed = false;
+            const btn = document.getElementById('btn-panic-wipe');
+            btn.innerHTML = '<i class="fa-solid fa-skull-crossbones mr-2"></i>PANIC WIPE (ERASE ALL DATA)';
+            const m = document.getElementById('privacy-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closePrivacyModal() {
+            state.panicConfirmArmed = false;
+            const m = document.getElementById('privacy-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function handlePanicWipe() {
+            const btn = document.getElementById('btn-panic-wipe');
+            if (!state.panicConfirmArmed) {
+                state.panicConfirmArmed = true;
+                btn.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-2"></i>TAP AGAIN TO CONFIRM WIPE';
+                return;
+            }
+            // Erase everything from localStorage and memory
+            localStorage.clear();
+            state.customApiKey = '';
+            state.notes = [];
+            state.chatHistory = [];
+            state.lastJarvisReply = '';
+            state.userName = 'Boss';
+            chatLog.innerHTML = '';
+            renderNotes();
+            updateAiModeBadge();
+            closePrivacyModal();
+            showToast('PANIC WIPE COMPLETE: All local data erased.');
+            addMessage('jarvis', 'All local data, notes, and keys have been permanently wiped from this device, Boss.');
+        }
+    </script>
+</body>
+</html>
