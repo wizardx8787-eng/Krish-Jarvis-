@@ -1,0 +1,1866 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>KRISH'S J.A.R.V.I.S.</title>
+
+  <!-- PWA Configuration for Full-Screen Android Install -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#00f0ff">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+
+  <style>
+    /* ==========================================================================
+       1. STARK HUD THEME TOKENS & ZERO-CDN BASE STYLES
+       ========================================================================== */
+    :root {
+      --primary: #00f0ff;
+      --primary-rgb: 0, 240, 255;
+      --secondary: #0284c7;
+      --bg-dark: #030712;
+      --bg-panel: rgba(8, 16, 32, 0.88);
+      --border: rgba(0, 240, 255, 0.35);
+      --glow: rgba(0, 240, 255, 0.45);
+      --text-main: #f1f5f9;
+      --text-dim: #94a3b8;
+      --danger: #ef4444;
+      --success: #10b981;
+      --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    [data-theme="crimson"] {
+      --primary: #ff3b30;
+      --primary-rgb: 255, 59, 48;
+      --secondary: #f59e0b;
+      --border: rgba(255, 59, 48, 0.42);
+      --glow: rgba(255, 59, 48, 0.5);
+    }
+
+    [data-theme="emerald"] {
+      --primary: #00ff66;
+      --primary-rgb: 0, 255, 102;
+      --secondary: #059669;
+      --border: rgba(0, 255, 102, 0.38);
+      --glow: rgba(0, 255, 102, 0.45);
+    }
+
+    [data-theme="gold"] {
+      --primary: #fbbf24;
+      --primary-rgb: 251, 191, 36;
+      --secondary: #d97706;
+      --border: rgba(251, 191, 36, 0.42);
+      --glow: rgba(251, 191, 36, 0.5);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      user-select: none;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      position: relative;
+    }
+
+    /* Animated Cyber Grid Background */
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(to right, rgba(var(--primary-rgb), 0.065) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(var(--primary-rgb), 0.065) 1px, transparent 1px);
+      background-size: 32px 32px;
+      pointer-events: none;
+      z-index: 0;
+      animation: gridDrift 28s linear infinite;
+    }
+
+    @keyframes gridDrift {
+      0% { background-position: 0 0; }
+      100% { background-position: 32px 32px; }
+    }
+
+    /* Corner HUD Brackets */
+    .corner {
+      position: fixed;
+      width: 16px;
+      height: 16px;
+      border-color: var(--primary);
+      pointer-events: none;
+      z-index: 15;
+      opacity: 0.7;
+    }
+    .c-tl { top: 6px; left: 6px; border-top: 2px solid; border-left: 2px solid; border-top-left-radius: 5px; }
+    .c-tr { top: 6px; right: 6px; border-top: 2px solid; border-right: 2px solid; border-top-right-radius: 5px; }
+    .c-bl { bottom: 6px; left: 6px; border-bottom: 2px solid; border-left: 2px solid; border-bottom-left-radius: 5px; }
+    .c-br { bottom: 6px; right: 6px; border-bottom: 2px solid; border-right: 2px solid; border-bottom-right-radius: 5px; }
+
+    /* ==========================================================================
+       2. TOP HUD STATUS BAR
+       ========================================================================== */
+    .hud-header {
+      position: relative;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px 6px;
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+    }
+
+    .brand-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--primary);
+      box-shadow: 0 0 10px var(--primary);
+      flex-shrink: 0;
+      animation: pulseDot 2s infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.85); }
+    }
+
+    .brand-title {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 1.4px;
+      color: var(--primary);
+      text-shadow: 0 0 10px var(--glow);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .meta-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    .hud-btn {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      color: var(--primary);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.14s ease, box-shadow 0.2s ease;
+    }
+
+    .hud-btn:active { transform: scale(0.95); }
+    .hud-btn:hover { box-shadow: 0 0 12px var(--glow); }
+
+    .btn-shield.offline {
+      color: #34d399;
+      border-color: rgba(52, 211, 153, 0.55);
+      background: rgba(6, 78, 59, 0.35);
+    }
+
+    .btn-shield.online {
+      color: var(--primary);
+      border-color: var(--border);
+    }
+
+    /* ==========================================================================
+       3. TIMER BADGE & TOAST
+       ========================================================================== */
+    .timer-badge {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 2px auto 4px;
+      padding: 4px 14px;
+      border-radius: 999px;
+      background: var(--bg-panel);
+      border: 1px solid var(--primary);
+      box-shadow: 0 0 14px var(--glow);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--primary);
+      z-index: 20;
+    }
+    .timer-badge.active { display: inline-flex; }
+
+    .timer-cancel {
+      background: none;
+      border: none;
+      color: var(--danger);
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      padding: 0 4px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 56px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(5, 10, 22, 0.96);
+      border: 1px solid var(--primary);
+      color: var(--text-main);
+      padding: 8px 16px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 0 18px var(--glow);
+      z-index: 120;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ==========================================================================
+       4. MAIN WORKSPACE: ARC REACTOR + APP DOCK + CHIPS + COMMS LOG
+       ========================================================================== */
+    .hud-main {
+      position: relative;
+      z-index: 10;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 0 12px;
+      gap: 6px;
+    }
+
+    .reactor-zone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .arc-reactor {
+      position: relative;
+      width: 118px;
+      height: 118px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border-radius: 50%;
+      transition: transform 0.18s ease;
+    }
+    .arc-reactor:active { transform: scale(0.95); }
+
+    .arc-svg {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 0 12px var(--glow));
+    }
+
+    .ring-outer { transform-origin: center; animation: spinCW 14s linear infinite; }
+    .ring-mid   { transform-origin: center; animation: spinCCW 9s linear infinite; }
+    .ring-inner { transform-origin: center; animation: spinCW 5s linear infinite; }
+
+    .arc-core-label {
+      position: absolute;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 1.4px;
+      color: #030712;
+      pointer-events: none;
+    }
+
+    .arc-reactor.listening .ring-outer { animation-duration: 2.4s; }
+    .arc-reactor.listening .ring-mid   { animation-duration: 1.6s; }
+    .arc-reactor.listening .arc-svg {
+      filter: drop-shadow(0 0 24px var(--primary));
+      animation: reactorPulse 0.8s ease-in-out infinite;
+    }
+
+    .arc-reactor.speaking .arc-svg {
+      filter: drop-shadow(0 0 22px var(--primary));
+      animation: reactorPulse 0.5s ease-in-out infinite;
+    }
+
+    @keyframes spinCW  { to { transform: rotate(360deg); } }
+    @keyframes spinCCW { to { transform: rotate(-360deg); } }
+    @keyframes reactorPulse {
+      0%, 100% { transform: scale(1); }
+      50%      { transform: scale(1.07); }
+    }
+
+    .status-pill {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 1.2px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    /* Quick-Launch App Dock Strip */
+    .app-dock {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 2px 0;
+      flex-shrink: 0;
+      scrollbar-width: none;
+    }
+    .app-dock::-webkit-scrollbar { display: none; }
+
+    .app-pill {
+      background: rgba(var(--primary-rgb), 0.08);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.16s ease;
+    }
+    .app-pill:active, .app-pill:hover {
+      background: rgba(var(--primary-rgb), 0.2);
+      color: var(--primary);
+      box-shadow: 0 0 10px var(--glow);
+    }
+
+    /* Quick-Action Chips */
+    .chips-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 1px 0;
+      flex-shrink: 0;
+      scrollbar-width: none;
+    }
+    .chips-bar::-webkit-scrollbar { display: none; }
+
+    .chip-btn {
+      background: var(--bg-panel);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text-dim);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.16s ease;
+    }
+    .chip-btn:hover, .chip-btn:active {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    /* Comms Log Terminal */
+    .terminal-box {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.5);
+    }
+
+    .terminal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 12px;
+      background: rgba(0, 0, 0, 0.35);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 1px;
+      color: var(--text-dim);
+    }
+
+    .clear-chat-btn {
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .clear-chat-btn:hover { color: var(--danger); background: rgba(239, 68, 68, 0.12); }
+
+    .chat-log {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      user-select: text;
+    }
+
+    .msg-row { display: flex; width: 100%; }
+    .msg-row.user   { justify-content: flex-end; }
+    .msg-row.jarvis { justify-content: flex-start; }
+
+    .msg-bubble {
+      max-width: 88%;
+      padding: 9px 13px;
+      border-radius: 14px;
+      font-size: 13.5px;
+      line-height: 1.48;
+      word-wrap: break-word;
+    }
+
+    .msg-row.user .msg-bubble {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-bottom-right-radius: 4px;
+      color: #ffffff;
+    }
+
+    .msg-row.jarvis .msg-bubble {
+      background: rgba(0, 0, 0, 0.55);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+      color: var(--text-main);
+    }
+
+    .msg-sender {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: var(--primary);
+      margin-bottom: 3px;
+    }
+
+    /* ==========================================================================
+       5. BOTTOM COMMAND DECK
+       ========================================================================== */
+    .hud-footer {
+      position: relative;
+      z-index: 20;
+      width: 100%;
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 7px 12px 10px;
+    }
+
+    .input-deck {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 6px 7px;
+    }
+
+    .cmd-input {
+      flex: 1;
+      min-width: 0;
+      background: rgba(0, 0, 0, 0.48);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 11px;
+      padding: 10px 12px;
+      color: #ffffff;
+      font-size: 14px;
+      outline: none;
+    }
+    .cmd-input:focus { border-color: var(--primary); }
+
+    .deck-btn {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border-radius: 11px;
+      flex-shrink: 0;
+    }
+
+    .mic-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+    }
+
+    .mic-btn.active {
+      background: var(--primary);
+      color: #030712;
+      box-shadow: 0 0 20px var(--primary);
+    }
+
+    /* ==========================================================================
+       6. MODALS, MISSION VAULT DRAWER & PIN LOCK
+       ========================================================================== */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 18, 0.85);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      z-index: 70;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .overlay.open { display: flex; }
+
+    .drawer-overlay { justify-content: flex-end; padding: 0; }
+
+    .drawer-panel {
+      width: 100%;
+      max-width: 360px;
+      height: 100%;
+      background: #060d1f;
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 430px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: #060d1f;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 0 32px rgba(0, 0, 0, 0.85);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .modal-title {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 800;
+      letter-spacing: 1.4px;
+      color: var(--primary);
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      font-size: 22px;
+      cursor: pointer;
+      padding: 2px 8px;
+    }
+
+    .section-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 13px;
+    }
+
+    .section-heading {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.1px;
+      color: var(--primary);
+      margin-bottom: 10px;
+      text-transform: uppercase;
+    }
+
+    .field-group { margin-bottom: 11px; }
+    .field-group:last-child { margin-bottom: 0; }
+
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--text-dim);
+      margin-bottom: 5px;
+    }
+
+    .field-input, .field-select {
+      width: 100%;
+      background: rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px;
+      padding: 9px 11px;
+      color: #ffffff;
+      font-size: 13px;
+      outline: none;
+    }
+    .field-input:focus, .field-select:focus { border-color: var(--primary); }
+
+    .range-input { width: 100%; accent-color: var(--primary); cursor: pointer; }
+
+    .slider-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .theme-opt {
+      padding: 7px 4px;
+      border-radius: 9px;
+      background: rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: var(--text-dim);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+    .theme-opt.active {
+      border-color: var(--primary);
+      color: var(--primary);
+      box-shadow: 0 0 10px var(--glow);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 0;
+    }
+
+    .toggle-chk { width: 19px; height: 19px; accent-color: var(--primary); cursor: pointer; }
+
+    .btn-full {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 11px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      cursor: pointer;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.6);
+      color: #f87171;
+    }
+
+    /* Vault Items */
+    .vault-form { display: flex; gap: 8px; margin-bottom: 14px; }
+    .vault-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+
+    .vault-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 11px;
+      font-size: 13px;
+    }
+    .vault-item.done .vault-text { text-decoration: line-through; color: var(--text-dim); }
+    .vault-check { width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer; flex-shrink: 0; }
+    .vault-text  { flex: 1; word-break: break-word; }
+    .vault-del   { background: none; border: none; color: #f87171; font-size: 16px; cursor: pointer; padding: 2px 6px; }
+
+    /* PIN Lock Screen */
+    #pin-overlay { z-index: 100; background: #020612; }
+    .pin-card { text-align: center; max-width: 310px; }
+    .pin-input {
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 24px;
+      letter-spacing: 12px;
+      margin: 14px 0;
+    }
+  </style>
+</head>
+<body data-theme="cyan">
+  <div class="bg-grid"></div>
+  <div class="corner c-tl"></div>
+  <div class="corner c-tr"></div>
+  <div class="corner c-bl"></div>
+  <div class="corner c-br"></div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast">System Ready</div>
+
+  <!-- TOP STATUS BAR -->
+  <header class="hud-header">
+    <div class="brand-box">
+      <div class="status-dot"></div>
+      <div style="min-width:0;">
+        <div class="brand-title">KRISH'S J.A.R.V.I.S.</div>
+        <div class="meta-row">
+          <span id="hud-clock">00:00</span>
+          <span>•</span>
+          <span id="hud-battery">PWR --%</span>
+        </div>
+      </div>
+    </div>
+
+    <button id="btn-shield" class="hud-btn btn-shield offline" title="Toggle Privacy Shield">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <span id="shield-label">OFFLINE SHIELD</span>
+    </button>
+  </header>
+
+  <!-- LIVE COUNTDOWN TIMER -->
+  <div id="timer-badge" class="timer-badge">
+    <span>TIMER</span>
+    <span id="timer-value">00:00</span>
+    <button id="btn-cancel-timer" class="timer-cancel" title="Cancel Timer">&times;</button>
+  </div>
+
+  <!-- MAIN HUD WORKSPACE -->
+  <main class="hud-main">
+    <!-- INTERACTIVE ARC REACTOR -->
+    <div class="reactor-zone">
+      <div id="arc-reactor" class="arc-reactor" title="Tap to Speak in Hindi">
+        <svg class="arc-svg" viewBox="0 0 160 160">
+          <defs>
+            <radialGradient id="coreGrad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="55%" stop-color="var(--primary)"/>
+              <stop offset="100%" stop-color="transparent"/>
+            </radialGradient>
+          </defs>
+          <circle class="ring-outer" cx="80" cy="80" r="70" fill="none" stroke="var(--primary)" stroke-width="2.5" stroke-dasharray="28 14" opacity="0.88"/>
+          <circle class="ring-mid"   cx="80" cy="80" r="56" fill="none" stroke="var(--secondary)" stroke-width="2" stroke-dasharray="10 8" opacity="0.9"/>
+          <circle class="ring-inner" cx="80" cy="80" r="42" fill="none" stroke="var(--primary)" stroke-width="4" stroke-dasharray="36 28"/>
+          <circle cx="80" cy="80" r="27" fill="url(#coreGrad)"/>
+        </svg>
+        <span id="core-label" class="arc-core-label">TAP</span>
+      </div>
+      <div id="status-pill" class="status-pill">STANDBY // BOSS KRISH</div>
+    </div>
+
+    <!-- ONE-TAP SMART APP DOCK -->
+    <div class="app-dock" aria-label="Quick Launch Apps">
+      <button class="app-pill" data-app="youtube">▶ YouTube</button>
+      <button class="app-pill" data-app="whatsapp">💬 WhatsApp</button>
+      <button class="app-pill" data-app="instagram">📷 Instagram</button>
+      <button class="app-pill" data-app="maps">📍 Maps</button>
+      <button class="app-pill" data-app="spotify">🎵 Spotify</button>
+      <button class="app-pill" data-app="google">🔍 Google</button>
+    </div>
+
+    <!-- QUICK-ACTION CHIPS -->
+    <div class="chips-bar">
+      <button class="chip-btn" data-chip="timer">⏱ Timer 1m</button>
+      <button class="chip-btn" data-chip="vault">📋 Vault</button>
+      <button class="chip-btn" data-chip="theme">🎨 Theme</button>
+      <button class="chip-btn" data-chip="calc">🧮 Calc</button>
+    </div>
+
+    <!-- COMMS LOG TERMINAL -->
+    <section class="terminal-box">
+      <div class="terminal-top">
+        <span>COMMS LOG // 100% LOCAL PRIVACY</span>
+        <button id="btn-clear-chat" class="clear-chat-btn">Clear</button>
+      </div>
+      <div id="chat-log" class="chat-log"></div>
+    </section>
+  </main>
+
+  <!-- BOTTOM INPUT DECK -->
+  <footer class="hud-footer">
+    <form id="cmd-form" class="input-deck">
+      <input id="cmd-input" class="cmd-input" type="text" autocomplete="off" placeholder="Boliye ya likhiye, Boss...">
+      <button type="submit" class="hud-btn deck-btn" title="Send">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+      <button type="button" id="btn-mic" class="hud-btn deck-btn mic-btn" title="Hindi Voice Input">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+      </button>
+      <button type="button" id="btn-vault" class="hud-btn deck-btn" title="Mission Vault">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg>
+      </button>
+      <button type="button" id="btn-settings" class="hud-btn deck-btn" title="Settings">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </form>
+  </footer>
+
+  <!-- MISSION VAULT DRAWER -->
+  <div id="vault-overlay" class="overlay drawer-overlay">
+    <div class="drawer-panel">
+      <div class="modal-header">
+        <span class="modal-title">MISSION VAULT (LOCAL)</span>
+        <button id="btn-close-vault" class="close-btn">&times;</button>
+      </div>
+      <form id="vault-form" class="vault-form">
+        <input id="vault-input" class="field-input" type="text" placeholder="Naya note ya task likhein..." autocomplete="off">
+        <button type="submit" class="hud-btn" style="padding:0 14px;">ADD</button>
+      </form>
+      <div id="vault-list" class="vault-list"></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div id="settings-overlay" class="overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span class="modal-title">SYSTEM SETTINGS</span>
+        <button id="btn-close-settings" class="close-btn">&times;</button>
+      </div>
+
+      <!-- AI BRAIN PROVIDER -->
+      <div class="section-box">
+        <div class="section-heading">AI BRAIN (GEMINI / GROQ)</div>
+        <div class="field-group">
+          <label class="field-label" for="sel-provider"><span>AI Provider</span></label>
+          <select id="sel-provider" class="field-select">
+            <option value="gemini">Gemini API (Google AI Studio)</option>
+            <option value="groq">Groq API (Free &amp; Ultra-Fast)</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="inp-apikey"><span>API Key (100% Local Only)</span></label>
+          <input id="inp-apikey" class="field-input" type="password" placeholder="AIza... (Gemini) ya gsk_... (Groq)">
+        </div>
+      </div>
+
+      <!-- CLEAR HINDI VOICE TUNING -->
+      <div class="section-box">
+        <div class="section-heading">HINDI VOICE ENGINE (TTS)</div>
+        <div class="field-group">
+          <label class="field-label" for="sel-voice"><span>Hindi Voice</span></label>
+          <select id="sel-voice" class="field-select"></select>
+        </div>
+        <div class="slider-grid">
+          <div>
+            <label class="field-label" for="rng-pitch"><span>Pitch</span><span id="val-pitch">0.95</span></label>
+            <input id="rng-pitch" class="range-input" type="range" min="0.5" max="1.5" step="0.02" value="0.95">
+          </div>
+          <div>
+            <label class="field-label" for="rng-rate"><span>Speed</span><span id="val-rate">1.00x</span></label>
+            <input id="rng-rate" class="range-input" type="range" min="0.7" max="1.5" step="0.02" value="1.00">
+          </div>
+        </div>
+        <div class="toggle-row">
+          <span style="font-size:12px;font-weight:600;">Hindi Voice Output</span>
+          <input id="chk-tts" class="toggle-chk" type="checkbox">
+        </div>
+        <div class="toggle-row">
+          <span style="font-size:12px;font-weight:600;">Stark HUD Sound FX</span>
+          <input id="chk-sfx" class="toggle-chk" type="checkbox">
+        </div>
+        <button type="button" id="btn-test-voice" class="hud-btn btn-full" style="margin-top:8px;">TEST HINDI VOICE</button>
+      </div>
+
+      <!-- STARK HUD THEME -->
+      <div class="section-box">
+        <div class="section-heading">STARK HUD THEME</div>
+        <div class="theme-grid">
+          <button type="button" class="theme-opt" data-theme-pick="cyan">Cyan</button>
+          <button type="button" class="theme-opt" data-theme-pick="crimson">Crimson</button>
+          <button type="button" class="theme-opt" data-theme-pick="emerald">Emerald</button>
+          <button type="button" class="theme-opt" data-theme-pick="gold">Gold</button>
+        </div>
+      </div>
+
+      <!-- 4-DIGIT PIN LOCK -->
+      <div class="section-box">
+        <div class="section-heading">PRIVACY &amp; SECURITY LOCK</div>
+        <div class="field-group">
+          <label class="field-label" for="inp-pin"><span>4-Digit PIN Lock (Blank = Off)</span></label>
+          <input id="inp-pin" class="field-input" type="password" maxlength="4" inputmode="numeric" placeholder="e.g. 1234">
+        </div>
+      </div>
+
+      <button type="button" id="btn-save-settings" class="hud-btn btn-full" style="margin-bottom:10px;">SAVE CONFIGURATION</button>
+      <button type="button" id="btn-panic-wipe" class="btn-full btn-danger">WIPE ALL DATA</button>
+    </div>
+  </div>
+
+  <!-- 4-DIGIT PIN LOCK SCREEN -->
+  <div id="pin-overlay" class="overlay">
+    <div class="modal-card pin-card">
+      <div class="modal-title" style="margin-bottom:6px;">SECURITY LOCK</div>
+      <div style="font-size:12px;color:var(--text-dim);">बॉस कृष, 4-अंकों का PIN दर्ज करें</div>
+      <input id="pin-unlock-input" class="field-input pin-input" type="password" maxlength="4" inputmode="numeric" placeholder="••••">
+      <button type="button" id="btn-unlock-pin" class="hud-btn btn-full">UNLOCK J.A.R.V.I.S.</button>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       KRISH'S J.A.R.V.I.S. // HINDI VOICE + SMART APP LAUNCHER + GEMINI/GROQ
+       ========================================================================== */
+    document.addEventListener('DOMContentLoaded', () => {
+      // 100% Local Device Storage Wrapper
+      const store = {
+        get(k, fb) { try { const v = localStorage.getItem(k); return v !== null ? v : fb; } catch (e) { return fb; } },
+        set(k, v)  { try { localStorage.setItem(k, v); } catch (e) {} },
+        clear()    { try { localStorage.clear(); } catch (e) {} }
+      };
+
+      const state = {
+        theme: store.get('kj_theme', 'cyan'),
+        aiOnline: store.get('kj_ai_online', 'false') === 'true',
+        provider: store.get('kj_provider', 'gemini'), // 'gemini' | 'groq'
+        apiKey: store.get('kj_api_key', ''),
+        pin: store.get('kj_pin', ''),
+        ttsEnabled: store.get('kj_tts', 'true') !== 'false',
+        sfxEnabled: store.get('kj_sfx', 'true') !== 'false',
+        voiceName: store.get('kj_voice_name', ''),
+        pitch: parseFloat(store.get('kj_pitch', '0.95')) || 0.95,
+        rate: parseFloat(store.get('kj_rate', '1.00')) || 1.00,
+        vault: [],
+        chat: [],
+        batteryText: 'AC',
+        listening: false,
+        timerId: null,
+        timerSeconds: 0,
+        panicArmed: false
+      };
+
+      try { state.vault = JSON.parse(store.get('kj_vault', '[]')) || []; } catch (e) { state.vault = []; }
+      try { state.chat  = JSON.parse(store.get('kj_chat', '[]')) || []; } catch (e) { state.chat = []; }
+
+      // DOM Elements
+      const el = {
+        clock: document.getElementById('hud-clock'),
+        battery: document.getElementById('hud-battery'),
+        btnShield: document.getElementById('btn-shield'),
+        shieldLabel: document.getElementById('shield-label'),
+        arcReactor: document.getElementById('arc-reactor'),
+        coreLabel: document.getElementById('core-label'),
+        statusPill: document.getElementById('status-pill'),
+        chatLog: document.getElementById('chat-log'),
+        btnClearChat: document.getElementById('btn-clear-chat'),
+        cmdForm: document.getElementById('cmd-form'),
+        cmdInput: document.getElementById('cmd-input'),
+        btnMic: document.getElementById('btn-mic'),
+        btnVault: document.getElementById('btn-vault'),
+        btnSettings: document.getElementById('btn-settings'),
+        toast: document.getElementById('toast'),
+        timerBadge: document.getElementById('timer-badge'),
+        timerValue: document.getElementById('timer-value'),
+        btnCancelTimer: document.getElementById('btn-cancel-timer'),
+        vaultOverlay: document.getElementById('vault-overlay'),
+        btnCloseVault: document.getElementById('btn-close-vault'),
+        vaultForm: document.getElementById('vault-form'),
+        vaultInput: document.getElementById('vault-input'),
+        vaultList: document.getElementById('vault-list'),
+        settingsOverlay: document.getElementById('settings-overlay'),
+        btnCloseSettings: document.getElementById('btn-close-settings'),
+        selProvider: document.getElementById('sel-provider'),
+        inpApiKey: document.getElementById('inp-apikey'),
+        selVoice: document.getElementById('sel-voice'),
+        rngPitch: document.getElementById('rng-pitch'),
+        rngRate: document.getElementById('rng-rate'),
+        valPitch: document.getElementById('val-pitch'),
+        valRate: document.getElementById('val-rate'),
+        chkTts: document.getElementById('chk-tts'),
+        chkSfx: document.getElementById('chk-sfx'),
+        btnTestVoice: document.getElementById('btn-test-voice'),
+        inpPin: document.getElementById('inp-pin'),
+        btnSaveSettings: document.getElementById('btn-save-settings'),
+        btnPanicWipe: document.getElementById('btn-panic-wipe'),
+        pinOverlay: document.getElementById('pin-overlay'),
+        pinUnlockInput: document.getElementById('pin-unlock-input'),
+        btnUnlockPin: document.getElementById('btn-unlock-pin')
+      };
+
+      /* ---------- WEB AUDIO SCI-FI HUD SOUND FX ---------- */
+      let audioCtx = null;
+      function playSfx(type) {
+        if (!state.sfxEnabled) return;
+        try {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (AC) audioCtx = new AC();
+          }
+          if (!audioCtx) return;
+          if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          if (type === 'activate') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(1040, now + 0.1);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+            osc.start(now);
+            osc.stop(now + 0.14);
+          } else if (type === 'confirm') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(720, now);
+            osc.frequency.exponentialRampToValueAtTime(960, now + 0.08);
+            gain.gain.setValueAtTime(0.07, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+            osc.start(now);
+            osc.stop(now + 0.11);
+          } else if (type === 'alarm') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(880, now);
+            gain.gain.setValueAtTime(0.22, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+            osc.start(now);
+            osc.stop(now + 0.36);
+          }
+        } catch (e) {}
+      }
+
+      /* ---------- UI HELPERS ---------- */
+      let toastTimer = null;
+      function showToast(msg) {
+        el.toast.textContent = msg;
+        el.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2600);
+      }
+
+      function setStatus(pillText, coreText) {
+        el.statusPill.textContent = pillText;
+        if (coreText) el.coreLabel.textContent = coreText;
+      }
+
+      function applyTheme(name, silent) {
+        const valid = ['cyan', 'crimson', 'emerald', 'gold'];
+        const t = valid.includes(name) ? name : 'cyan';
+        state.theme = t;
+        document.body.setAttribute('data-theme', t);
+        store.set('kj_theme', t);
+        document.querySelectorAll('.theme-opt').forEach(b => {
+          b.classList.toggle('active', b.getAttribute('data-theme-pick') === t);
+        });
+        if (!silent) showToast('Theme: ' + t.toUpperCase());
+      }
+
+      function updateShieldUI() {
+        if (state.aiOnline) {
+          el.btnShield.classList.remove('offline');
+          el.btnShield.classList.add('online');
+          el.shieldLabel.textContent = 'AI ONLINE';
+        } else {
+          el.btnShield.classList.remove('online');
+          el.btnShield.classList.add('offline');
+          el.shieldLabel.textContent = 'OFFLINE SHIELD';
+        }
+      }
+
+      function saveChat() {
+        store.set('kj_chat', JSON.stringify(state.chat.slice(-40)));
+      }
+
+      function renderMessage(sender, text, persist) {
+        const row = document.createElement('div');
+        row.className = 'msg-row ' + sender;
+        const bubble = document.createElement('div');
+        bubble.className = 'msg-bubble';
+        if (sender === 'jarvis') {
+          const lbl = document.createElement('span');
+          lbl.className = 'msg-sender';
+          lbl.textContent = 'J.A.R.V.I.S.';
+          bubble.appendChild(lbl);
+        }
+        const body = document.createElement('span');
+        body.textContent = text;
+        bubble.appendChild(body);
+        row.appendChild(bubble);
+        el.chatLog.appendChild(row);
+        el.chatLog.scrollTop = el.chatLog.scrollHeight;
+
+        if (persist) {
+          state.chat.push({ sender, text });
+          saveChat();
+        }
+      }
+
+      /* ---------- CLOCK & BATTERY ---------- */
+      function initClock() {
+        const tick = () => {
+          el.clock.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        };
+        tick();
+        setInterval(tick, 10000);
+      }
+
+      function initBattery() {
+        if ('getBattery' in navigator) {
+          navigator.getBattery().then(bat => {
+            const update = () => {
+              const pct = Math.round(bat.level * 100);
+              state.batteryText = pct + '%' + (bat.charging ? ' (चार्जिंग)' : '');
+              el.battery.textContent = (bat.charging ? '⚡ ' : 'PWR ') + pct + '%';
+            };
+            update();
+            bat.addEventListener('levelchange', update);
+            bat.addEventListener('chargingchange', update);
+          }).catch(() => { el.battery.textContent = 'PWR 100%'; });
+        } else {
+          el.battery.textContent = 'PWR AC';
+        }
+      }
+
+      /* ---------- CLEAR HINDI VOICE ENGINE (hi-IN PRIORITY) ---------- */
+      let availableVoices = [];
+
+      function pickBestHindiVoice(voices) {
+        if (!voices || !voices.length) return null;
+        if (state.voiceName) {
+          const saved = voices.find(v => v.name === state.voiceName);
+          if (saved) return saved;
+        }
+        // 1. Google Hindi or best hi-IN voice
+        const googleHi = voices.find(v => /hi[-_]IN/i.test(v.lang) && /google|hindi/i.test(v.name));
+        if (googleHi) return googleHi;
+        const anyHi = voices.find(v => /hi[-_]IN|^hi$/i.test(v.lang));
+        if (anyHi) return anyHi;
+        // 2. Fallback to Indian English (en-IN)
+        const enIn = voices.find(v => /en[-_]IN/i.test(v.lang));
+        if (enIn) return enIn;
+        return voices[0];
+      }
+
+      function populateVoices() {
+        if (!('speechSynthesis' in window)) return;
+        availableVoices = window.speechSynthesis.getVoices() || [];
+        const best = pickBestHindiVoice(availableVoices);
+        el.selVoice.innerHTML = '';
+
+        const autoOpt = document.createElement('option');
+        autoOpt.value = '';
+        autoOpt.textContent = best ? ('Auto Hindi (' + best.name + ')') : 'Auto Hindi (hi-IN)';
+        el.selVoice.appendChild(autoOpt);
+
+        // Show Hindi & Indian English voices first
+        const sorted = [...availableVoices].sort((a, b) => {
+          const aHi = /hi|IN/i.test(a.lang) ? 0 : 1;
+          const bHi = /hi|IN/i.test(b.lang) ? 0 : 1;
+          return aHi - bHi;
+        });
+
+        sorted.forEach(v => {
+          const opt = document.createElement('option');
+          opt.value = v.name;
+          opt.textContent = v.name + ' (' + v.lang + ')';
+          if (v.name === state.voiceName) opt.selected = true;
+          el.selVoice.appendChild(opt);
+        });
+      }
+
+      if ('speechSynthesis' in window) {
+        populateVoices();
+        window.speechSynthesis.onvoiceschanged = populateVoices;
+      }
+
+      function speak(text, forceSpeak) {
+        if (!forceSpeak && !state.ttsEnabled) return;
+        try {
+          if (!('speechSynthesis' in window)) return;
+          window.speechSynthesis.cancel();
+          const clean = text.replace(/[*_`#]/g, '').trim();
+          const utter = new SpeechSynthesisUtterance(clean);
+          const chosen = pickBestHindiVoice(availableVoices.length ? availableVoices : window.speechSynthesis.getVoices());
+          if (chosen) {
+            utter.voice = chosen;
+            utter.lang = chosen.lang;
+          } else {
+            utter.lang = 'hi-IN';
+          }
+          utter.pitch = state.pitch;
+          utter.rate = state.rate;
+
+          utter.onstart = () => {
+            el.arcReactor.classList.add('speaking');
+            setStatus('SPEAKING // HINDI VOICE', 'TALK');
+          };
+          utter.onend = () => {
+            el.arcReactor.classList.remove('speaking');
+            setStatus('STANDBY // BOSS KRISH', 'TAP');
+          };
+          utter.onerror = () => {
+            el.arcReactor.classList.remove('speaking');
+            setStatus('STANDBY // BOSS KRISH', 'TAP');
+          };
+          window.speechSynthesis.speak(utter);
+        } catch (e) {}
+      }
+
+      function stopSpeaking() {
+        try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+        el.arcReactor.classList.remove('speaking');
+      }
+
+      /* ---------- HINDI SPEECH RECOGNITION (hi-IN) ---------- */
+      let recognition = null;
+      try {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (SR) {
+          recognition = new SR();
+          recognition.continuous = false;
+          recognition.interimResults = false;
+          recognition.lang = 'hi-IN';
+
+          recognition.onstart = () => {
+            state.listening = true;
+            el.arcReactor.classList.add('listening');
+            el.btnMic.classList.add('active');
+            setStatus('LISTENING // HINDI MIC', 'LIVE');
+          };
+
+          recognition.onresult = (e) => {
+            const transcript = e.results[0] && e.results[0][0] ? e.results[0][0].transcript : '';
+            if (transcript.trim()) processCommand(transcript.trim());
+          };
+
+          recognition.onerror = (e) => {
+            stopListeningUI();
+            if (e.error === 'not-allowed') showToast('माइक की अनुमति दें, बॉस।');
+            else if (e.error !== 'no-speech') showToast('Mic error: ' + e.error);
+          };
+
+          recognition.onend = stopListeningUI;
+        }
+      } catch (e) { recognition = null; }
+
+      function stopListeningUI() {
+        state.listening = false;
+        el.arcReactor.classList.remove('listening');
+        el.btnMic.classList.remove('active');
+        setStatus('STANDBY // BOSS KRISH', 'TAP');
+      }
+
+      function toggleMic() {
+        playSfx('activate');
+        if (!recognition) {
+          showToast('इस ब्राउज़र में माइक सपोर्ट नहीं है, नीचे टाइप करें बॉस।');
+          el.cmdInput.focus();
+          return;
+        }
+        if (state.listening) {
+          try { recognition.stop(); } catch (e) {}
+        } else {
+          stopSpeaking();
+          try { recognition.start(); } catch (e) { stopListeningUI(); }
+        }
+      }
+
+      /* ---------- COUNTDOWN TIMER ---------- */
+      function startTimer(secs) {
+        cancelTimer();
+        state.timerSeconds = secs;
+        el.timerBadge.classList.add('active');
+        const draw = () => {
+          const m = String(Math.floor(state.timerSeconds / 60)).padStart(2, '0');
+          const s = String(state.timerSeconds % 60).padStart(2, '0');
+          el.timerValue.textContent = m + ':' + s;
+        };
+        draw();
+        state.timerId = setInterval(() => {
+          state.timerSeconds--;
+          draw();
+          if (state.timerSeconds <= 0) {
+            cancelTimer();
+            playSfx('alarm');
+            const msg = 'बॉस, आपका टाइमर पूरा हो गया है।';
+            renderMessage('jarvis', msg, true);
+            speak(msg);
+            showToast('टाइमर पूरा हुआ!');
+          }
+        }, 1000);
+      }
+
+      function cancelTimer() {
+        if (state.timerId) clearInterval(state.timerId);
+        state.timerId = null;
+        el.timerBadge.classList.remove('active');
+      }
+
+      /* ---------- MISSION VAULT (LOCAL NOTES & TASKS) ---------- */
+      function saveVault() { store.set('kj_vault', JSON.stringify(state.vault)); }
+
+      function renderVault() {
+        el.vaultList.innerHTML = '';
+        if (!state.vault.length) {
+          el.vaultList.innerHTML = '<div style="text-align:center;color:var(--text-dim);font-size:12px;padding:24px 0;">वॉल्ट खाली है बॉस। ऊपर नया नोट या टास्क जोड़ें।</div>';
+          return;
+        }
+        state.vault.forEach(item => {
+          const div = document.createElement('div');
+          div.className = 'vault-item' + (item.done ? ' done' : '');
+
+          const chk = document.createElement('input');
+          chk.type = 'checkbox';
+          chk.className = 'vault-check';
+          chk.checked = !!item.done;
+          chk.addEventListener('change', () => {
+            item.done = chk.checked;
+            saveVault();
+            renderVault();
+          });
+
+          const txt = document.createElement('span');
+          txt.className = 'vault-text';
+          txt.textContent = item.text;
+
+          const del = document.createElement('button');
+          del.className = 'vault-del';
+          del.innerHTML = '&times;';
+          del.addEventListener('click', () => {
+            state.vault = state.vault.filter(v => v.id !== item.id);
+            saveVault();
+            renderVault();
+          });
+
+          div.appendChild(chk);
+          div.appendChild(txt);
+          div.appendChild(del);
+          el.vaultList.appendChild(div);
+        });
+      }
+
+      function addVaultItem(text) {
+        state.vault.unshift({ id: Date.now(), text, done: false });
+        saveVault();
+        renderVault();
+      }
+
+      /* ---------- SMART APP LAUNCHER & HINDI/ENGLISH LOCAL COMMANDS ---------- */
+      function launchUrl(url) {
+        window.open(url, '_blank');
+      }
+
+      function runLocalCommand(raw) {
+        const text = raw.toLowerCase().trim();
+
+        // 1. Greetings
+        if (/^(hi|hii|hello|hey|jarvis|नमस्ते|हेलो|हाय|जार्विस|क्या हाल है|कैसे हो)\b/i.test(text)) {
+          return 'जी बॉस, मैं आपकी सेवा में हाज़िर हूँ। बताइए क्या करना है?';
+        }
+
+        // 2. YouTube Search ("youtube par [query] chalao" / "play [query]")
+        const ytSearch = raw.match(/(?:youtube|यूट्यूब)\s*(?:par|pe|पर|पे)\s+(.+?)\s*(?:chalao|search|dekho|चलाओ|सर्च|देखो|बजाओ)?$/i)
+                      || raw.match(/^(?:play|चलाओ)\s+(.+)/i);
+        if (ytSearch && ytSearch[1] && ytSearch[1].trim()) {
+          const q = ytSearch[1].trim();
+          launchUrl('https://www.youtube.com/results?search_query=' + encodeURIComponent(q));
+          return 'जी बॉस, यूट्यूब पर "' + q + '" चला रहा हूँ।';
+        }
+
+        // 3. WhatsApp Message ("whatsapp message [text]")
+        const waMsg = raw.match(/(?:whatsapp|व्हाट्सएप)\s*(?:message|msg|मैसेज)\s+(.+)/i);
+        if (waMsg && waMsg[1] && waMsg[1].trim()) {
+          const msg = waMsg[1].trim();
+          launchUrl('https://wa.me/?text=' + encodeURIComponent(msg));
+          return 'जी बॉस, व्हाट्सएप पर मैसेज तैयार कर दिया है।';
+        }
+
+        // 4. Google Maps ("maps par [place] dikhao")
+        const mapSearch = raw.match(/(?:maps|map|मैप्स|मैप)\s*(?:par|pe|पर|पे)\s+(.+?)\s*(?:dikhao|search|दिखाओ|खोजो)?$/i);
+        if (mapSearch && mapSearch[1] && mapSearch[1].trim()) {
+          const place = mapSearch[1].trim();
+          launchUrl('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(place));
+          return 'जी बॉस, गूगल मैप्स पर "' + place + '" दिखा रहा हूँ।';
+        }
+
+        // 5. Google Search ("google par [query] search karo")
+        const gSearch = raw.match(/(?:google|गूगल)\s*(?:par|pe|पर|पे)\s+(.+?)\s*(?:search|karo|सर्च|करो|खोजो)?$/i)
+                     || raw.match(/^search\s+(.+)/i);
+        if (gSearch && gSearch[1] && gSearch[1].trim()) {
+          const q = gSearch[1].trim();
+          launchUrl('https://www.google.com/search?q=' + encodeURIComponent(q));
+          return 'जी बॉस, गूगल पर "' + q + '" सर्च कर रहा हूँ।';
+        }
+
+        // 6. Phone Call ("call 9876543210")
+        const callMatch = raw.match(/(?:call|कॉल)\s+([+\d\s-]{5,})/i);
+        if (callMatch && callMatch[1]) {
+          const num = callMatch[1].replace(/\s+/g, '');
+          window.location.href = 'tel:' + num;
+          return 'जी बॉस, ' + num + ' पर कॉल लगा रहा हूँ।';
+        }
+
+        // 7. SMS ("sms 9876543210")
+        const smsMatch = raw.match(/(?:sms|एसएमएस)\s+([+\d\s-]{5,})/i);
+        if (smsMatch && smsMatch[1]) {
+          const num = smsMatch[1].replace(/\s+/g, '');
+          window.location.href = 'sms:' + num;
+          return 'जी बॉस, ' + num + ' के लिए एसएमएस खोल रहा हूँ।';
+        }
+
+        // 8. Direct App Launches (Hindi & English)
+        const apps = [
+          { keys: ['youtube', 'यूट्यूब'], url: 'https://www.youtube.com', label: 'यूट्यूब' },
+          { keys: ['whatsapp', 'व्हाट्सएप'], url: 'https://wa.me/', label: 'व्हाट्सएप' },
+          { keys: ['instagram', 'इंस्टाग्राम'], url: 'https://www.instagram.com', label: 'इंस्टाग्राम' },
+          { keys: ['telegram', 'टेलीग्राम'], url: 'https://t.me/', label: 'टेलीग्राम' },
+          { keys: ['spotify', 'स्पॉटिफाई'], url: 'https://open.spotify.com', label: 'स्पॉटिफाई' },
+          { keys: ['maps', 'map', 'मैप्स', 'मैप'], url: 'https://maps.google.com', label: 'गूगल मैप्स' },
+          { keys: ['gmail', 'जीमेल'], url: 'https://mail.google.com', label: 'जीमेल' },
+          { keys: ['google', 'गूगल'], url: 'https://www.google.com', label: 'गूगल' }
+        ];
+        if (/(open|kholo|खोलो|चलाओ|start)/i.test(text)) {
+          for (const app of apps) {
+            if (app.keys.some(k => text.includes(k))) {
+              launchUrl(app.url);
+              return 'जी बॉस, ' + app.label + ' खोल रहा हूँ।';
+            }
+          }
+        }
+
+        // 9. Time, Date, Battery
+        if (/(what time|time kya|kitna baja|समय|टाइम|कितना बजा)/i.test(text) || text === 'time') {
+          const t = new Date().toLocaleTimeString('hi-IN', { hour: '2-digit', minute: '2-digit' });
+          return 'बॉस, अभी समय ' + t + ' हो रहा है।';
+        }
+        if (/(what date|today|aaj ki date|तारीख|दिनांक)/i.test(text) || text === 'date') {
+          const d = new Date().toLocaleDateString('hi-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+          return 'बॉस, आज ' + d + ' है।';
+        }
+        if (/(battery|बैटरी)/i.test(text)) {
+          return 'बॉस, आपके फोन की बैटरी ' + state.batteryText + ' है।';
+        }
+
+        // 10. Offline Math Calculator
+        const mathMatch = raw.match(/^(?:calculate|calc|solve|हिसाब)\s+([0-9+\-*/().%\s xX]+)$/i);
+        if (mathMatch && mathMatch[1]) {
+          const expr = mathMatch[1].replace(/[xX]/g, '*').trim();
+          if (/^[0-9+\-*/().%\s]+$/.test(expr) && /[+\-*/%]/.test(expr)) {
+            try {
+              const ans = Function('"use strict"; return (' + expr + ')')();
+              if (typeof ans === 'number' && Number.isFinite(ans)) {
+                return 'बॉस, इसका उत्तर ' + ans + ' है।';
+              }
+            } catch (e) {}
+          }
+        }
+
+        // 11. Countdown Timer ("timer 1 minute" / "1 minute ka timer")
+        const tMatch = text.match(/(\d+)\s*(s|sec|second|seconds|सेकंड|m|min|minute|minutes|मिनट)/i);
+        if (tMatch && /(timer|टाइमर)/i.test(text)) {
+          const num = parseInt(tMatch[1], 10);
+          const unit = tMatch[2].toLowerCase();
+          const isMin = unit.startsWith('m') || unit.includes('मिनट');
+          const secs = isMin ? num * 60 : num;
+          if (secs > 0) {
+            startTimer(secs);
+            return 'जी बॉस, ' + num + (isMin ? ' मिनट' : ' सेकंड') + ' का टाइमर सेट कर दिया है।';
+          }
+        }
+
+        // 12. Theme Switcher
+        if (/(theme|थीम)/i.test(text)) {
+          if (/(crimson|red|लाल)/i.test(text))   { applyTheme('crimson'); return 'जी बॉस, क्रिमसन थीम एक्टिवेट कर दी है।'; }
+          if (/(emerald|green|हरा)/i.test(text)) { applyTheme('emerald'); return 'जी बॉस, एमराल्ड थीम एक्टिवेट कर दी है।'; }
+          if (/(gold|yellow|गोल्ड)/i.test(text)) { applyTheme('gold');    return 'जी बॉस, गोल्ड थीम एक्टिवेट कर दी है।'; }
+          if (/(cyan|blue|नीला)/i.test(text))    { applyTheme('cyan');    return 'जी बॉस, स्टार्क सियान थीम वापस लगा दी है।'; }
+        }
+
+        // 13. Mission Vault Notes
+        const noteMatch = raw.match(/^(?:add note|note|add task|task|नोट लिखो|नोट)\s+(.+)/i);
+        if (noteMatch && noteMatch[1].trim()) {
+          const item = noteMatch[1].trim();
+          addVaultItem(item);
+          return 'जी बॉस, "' + item + '" को आपके प्राइवेट वॉल्ट में सेव कर दिया है।';
+        }
+
+        return null;
+      }
+
+      /* ---------- AI BRAIN: GEMINI (AUTO-FALLBACK) & GROQ (FREE & FAST) ---------- */
+      const SYSTEM_PROMPT = "You are J.A.R.V.I.S., Krish's personal AI assistant. Always call him Boss (बॉस). Reply in clear, concise, natural Hindi (Devanagari script) so Hindi text-to-speech sounds crisp. Keep answers short (1 to 3 sentences) and never use markdown symbols like asterisks.";
+
+      async function callGemini(prompt) {
+        const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+        let lastErr = '';
+        for (const model of models) {
+          try {
+            const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent?key=' + encodeURIComponent(state.apiKey.trim());
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+                contents: [{ role: 'user', parts: [{ text: prompt }] }]
+              })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+              const msg = (data && data.error && data.error.message) ? data.error.message : res.statusText;
+              lastErr = 'Gemini (' + model + ') HTTP ' + res.status + ': ' + msg;
+              continue;
+            }
+            const text = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0]
+              ? data.candidates[0].content.parts[0].text : '';
+            if (text.trim()) return text.trim().replace(/[*_`#]/g, '');
+            lastErr = 'Gemini (' + model + '): Empty response';
+          } catch (err) {
+            lastErr = 'Network Error (' + model + '): ' + err.message;
+          }
+        }
+        throw new Error(lastErr || 'Unknown Gemini error');
+      }
+
+      async function callGroq(prompt) {
+        const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + state.apiKey.trim()
+          },
+          body: JSON.stringify({
+            model: 'llama-3.3-70b-versatile',
+            messages: [
+              { role: 'system', content: SYSTEM_PROMPT },
+              { role: 'user', content: prompt }
+            ],
+            temperature: 0.7,
+            max_tokens: 220
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const msg = (data && data.error && data.error.message) ? data.error.message : res.statusText;
+          throw new Error('Groq HTTP ' + res.status + ': ' + msg);
+        }
+        const text = data && data.choices && data.choices[0] && data.choices[0].message ? data.choices[0].message.content : '';
+        if (!text.trim()) throw new Error('Groq: Empty response');
+        return text.trim().replace(/[*_`#]/g, '');
+      }
+
+      async function askAI(prompt) {
+        if (!state.aiOnline) {
+          return 'बॉस, अभी ऑफलाइन प्राइवेसी शील्ड चालू है। ऊपर OFFLINE SHIELD पर टैप करके AI ONLINE करें, या ऑफलाइन कमांड्स का उपयोग करें।';
+        }
+        if (!state.apiKey.trim()) {
+          return 'बॉस, कृपया सेटिंग्स में अपनी Gemini या Groq API Key सेव करें।';
+        }
+        setStatus('PROCESSING // ' + state.provider.toUpperCase(), 'SYNC');
+        try {
+          const reply = state.provider === 'groq' ? await callGroq(prompt) : await callGemini(prompt);
+          setStatus('STANDBY // BOSS KRISH', 'TAP');
+          return reply;
+        } catch (err) {
+          setStatus('STANDBY // BOSS KRISH', 'TAP');
+          return 'बॉस, API में त्रुटि आई है — ' + err.message;
+        }
+      }
+
+      /* ---------- COMMAND ORCHESTRATOR ---------- */
+      async function processCommand(text) {
+        if (!text) return;
+        renderMessage('user', text, true);
+
+        const localReply = runLocalCommand(text);
+        if (localReply) {
+          playSfx('confirm');
+          renderMessage('jarvis', localReply, true);
+          speak(localReply);
+          return;
+        }
+
+        const aiReply = await askAI(text);
+        playSfx('confirm');
+        renderMessage('jarvis', aiReply, true);
+        speak(aiReply);
+      }
+
+      /* ---------- EVENT LISTENERS ---------- */
+      el.cmdForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = el.cmdInput.value.trim();
+        if (!val) return;
+        el.cmdInput.value = '';
+        processCommand(val);
+      });
+
+      el.arcReactor.addEventListener('click', toggleMic);
+      el.btnMic.addEventListener('click', toggleMic);
+
+      el.btnShield.addEventListener('click', () => {
+        state.aiOnline = !state.aiOnline;
+        store.set('kj_ai_online', String(state.aiOnline));
+        updateShieldUI();
+        playSfx('confirm');
+        showToast(state.aiOnline ? 'AI ONLINE चालू है' : 'OFFLINE SHIELD चालू है (100% Private)');
+      });
+
+      // One-Tap App Dock
+      document.querySelectorAll('.app-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const app = btn.getAttribute('data-app');
+          playSfx('confirm');
+          processCommand('open ' + app);
+        });
+      });
+
+      // Quick-Action Chips
+      document.querySelectorAll('.chip-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const action = btn.getAttribute('data-chip');
+          if (action === 'timer') {
+            processCommand('timer 1 minute');
+          } else if (action === 'vault') {
+            renderVault();
+            el.vaultOverlay.classList.add('open');
+          } else if (action === 'theme') {
+            const order = ['cyan', 'crimson', 'emerald', 'gold'];
+            const next = order[(order.indexOf(state.theme) + 1) % order.length];
+            applyTheme(next);
+            playSfx('confirm');
+          } else if (action === 'calc') {
+            el.cmdInput.value = 'calculate ';
+            el.cmdInput.focus();
+          }
+        });
+      });
+
+      el.btnClearChat.addEventListener('click', () => {
+        state.chat = [];
+        saveChat();
+        el.chatLog.innerHTML = '';
+        showToast('चैट लॉग साफ़ कर दिया गया');
+      });
+
+      el.btnCancelTimer.addEventListener('click', () => {
+        cancelTimer();
+        showToast('टाइमर रद्द किया गया');
+      });
+
+      // Vault Drawer
+      el.btnVault.addEventListener('click', () => {
+        renderVault();
+        el.vaultOverlay.classList.add('open');
+      });
+      el.btnCloseVault.addEventListener('click', () => el.vaultOverlay.classList.remove('open'));
+      el.vaultOverlay.addEventListener('click', (e) => { if (e.target === el.vaultOverlay) el.vaultOverlay.classList.remove('open'); });
+      el.vaultForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const val = el.vaultInput.value.trim();
+        if (!val) return;
+        addVaultItem(val);
+        el.vaultInput.value = '';
+      });
+
+      // Settings Modal
+      el.btnSettings.addEventListener('click', () => {
+        populateVoices();
+        el.selProvider.value = state.provider;
+        el.inpApiKey.value = state.apiKey;
+        el.rngPitch.value = state.pitch;
+        el.rngRate.value = state.rate;
+        el.valPitch.textContent = state.pitch.toFixed(2);
+        el.valRate.textContent = state.rate.toFixed(2) + 'x';
+        el.chkTts.checked = state.ttsEnabled;
+        el.chkSfx.checked = state.sfxEnabled;
+        el.inpPin.value = state.pin;
+        state.panicArmed = false;
+        el.btnPanicWipe.textContent = 'WIPE ALL DATA';
+        applyTheme(state.theme, true);
+        el.settingsOverlay.classList.add('open');
+      });
+      el.btnCloseSettings.addEventListener('click', () => el.settingsOverlay.classList.remove('open'));
+      el.settingsOverlay.addEventListener('click', (e) => { if (e.target === el.settingsOverlay) el.settingsOverlay.classList.remove('open'); });
+
+      el.rngPitch.addEventListener('input', () => {
+        state.pitch = parseFloat(el.rngPitch.value);
+        el.valPitch.textContent = state.pitch.toFixed(2);
+      });
+      el.rngRate.addEventListener('input', () => {
+        state.rate = parseFloat(el.rngRate.value);
+        el.valRate.textContent = state.rate.toFixed(2) + 'x';
+      });
+      el.selVoice.addEventListener('change', () => {
+        state.voiceName = el.selVoice.value;
+      });
+
+      el.btnTestVoice.addEventListener('click', () => {
+        playSfx('activate');
+        speak('नमस्ते बॉस कृष। जार्विस अब पूरी तरह से स्पष्ट हिंदी में तैयार है।', true);
+      });
+
+      document.querySelectorAll('.theme-opt').forEach(btn => {
+        btn.addEventListener('click', () => applyTheme(btn.getAttribute('data-theme-pick')));
+      });
+
+      el.btnSaveSettings.addEventListener('click', () => {
+        const pinVal = el.inpPin.value.trim();
+        if (pinVal && !/^\d{4}$/.test(pinVal)) {
+          showToast('PIN ठीक 4 अंकों का होना चाहिए, बॉस।');
+          return;
+        }
+        state.provider = el.selProvider.value;
+        state.apiKey = el.inpApiKey.value.trim();
+        state.voiceName = el.selVoice.value;
+        state.pitch = parseFloat(el.rngPitch.value);
+        state.rate = parseFloat(el.rngRate.value);
+        state.ttsEnabled = el.chkTts.checked;
+        state.sfxEnabled = el.chkSfx.checked;
+        state.pin = pinVal;
+
+        store.set('kj_provider', state.provider);
+        store.set('kj_api_key', state.apiKey);
+        store.set('kj_voice_name', state.voiceName);
+        store.set('kj_pitch', String(state.pitch));
+        store.set('kj_rate', String(state.rate));
+        store.set('kj_tts', String(state.ttsEnabled));
+        store.set('kj_sfx', String(state.sfxEnabled));
+        store.set('kj_pin', state.pin);
+
+        el.settingsOverlay.classList.remove('open');
+        playSfx('confirm');
+        showToast('सेटिंग्स सेव हो गई हैं, बॉस।');
+      });
+
+      // Two-Tap Panic Wipe (Zero browser confirm())
+      el.btnPanicWipe.addEventListener('click', () => {
+        if (!state.panicArmed) {
+          state.panicArmed = true;
+          el.btnPanicWipe.textContent = 'TAP AGAIN TO CONFIRM WIPE';
+          return;
+        }
+        store.clear();
+        state.apiKey = '';
+        state.pin = '';
+        state.vault = [];
+        state.chat = [];
+        state.aiOnline = false;
+        state.ttsEnabled = true;
+        state.sfxEnabled = true;
+        state.voiceName = '';
+        state.pitch = 0.95;
+        state.rate = 1.00;
+        cancelTimer();
+        stopSpeaking();
+        el.chatLog.innerHTML = '';
+        applyTheme('cyan', true);
+        updateShieldUI();
+        renderVault();
+        el.settingsOverlay.classList.remove('open');
+        showToast('सारा डेटा सुरक्षित रूप से मिटा दिया गया है।');
+        renderMessage('jarvis', 'बॉस, आपका सारा लोकल डेटा, कीज़ और वॉल्ट पूरी तरह से मिटा दिया गया है।', false);
+      });
+
+      // PIN Unlock
+      function checkPin() {
+        if (el.pinUnlockInput.value.trim() === state.pin) {
+          el.pinOverlay.classList.remove('open');
+          el.pinUnlockInput.value = '';
+          playSfx('confirm');
+          showToast('स्वागत है, बॉस कृष।');
+        } else {
+          showToast('गलत PIN।');
+          el.pinUnlockInput.value = '';
+        }
+      }
+      el.btnUnlockPin.addEventListener('click', checkPin);
+      el.pinUnlockInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') checkPin(); });
+
+      /* ---------- INSTANT INITIALIZATION ---------- */
+      applyTheme(state.theme, true);
+      updateShieldUI();
+      initClock();
+      initBattery();
+
+      if (state.pin && /^\d{4}$/.test(state.pin)) {
+        el.pinOverlay.classList.add('open');
+      }
+
+      if (state.chat.length) {
+        state.chat.forEach(m => renderMessage(m.sender, m.text, false));
+      } else {
+        renderMessage('jarvis', 'नमस्ते बॉस कृष। आपका जार्विस तैयार है। बोलने के लिए आर्क रिएक्टर पर टैप करें या नीचे कमांड लिखें।', false);
+      }
+    });
+
+    /* ---------- PWA SERVICE WORKER REGISTRATION ---------- */
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
